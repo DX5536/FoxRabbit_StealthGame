@@ -71,17 +71,31 @@ public static partial class TestSceneBuilder
     {
         var canvas = UICanvas("Pause_Canvas", 500).transform;
         var pause = canvas.gameObject.AddComponent<PauseMenu>();
-        var panel = UIPanel("PausePanel", canvas, Vector2.zero, new Vector2(620, 640), PanelColor);
-        UIText("Title", panel.transform, "PAUSED", new Vector2(0, 230), new Vector2(500, 80), 56);
-        UIButton("Resume", panel.transform, "Resume", new Vector2(0, 110), new Vector2(420, 80), pause.Resume);
-        UIButton("Options", panel.transform, "Options", new Vector2(0, 10), new Vector2(420, 80), pause.OpenOptions);
-        UIButton("Restart", panel.transform, "Restart (checkpoint)", new Vector2(0, -90), new Vector2(420, 80), pause.Restart);
-        UIButton("MainMenu", panel.transform, "Main Menu", new Vector2(0, -190), new Vector2(420, 80), pause.MainMenu);
+        // Slightly dark full-screen layer over the game, two buttons in the middle.
+        var panel = UIPanel("PausePanel", canvas, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.55f));
+        Stretch(panel.rectTransform);
+        UIButton("Resume", panel.transform, "Resume", new Vector2(0, 50), new Vector2(360, 80), pause.Resume);
+        UIButton("Restart", panel.transform, "Restart", new Vector2(0, -50), new Vector2(360, 80), pause.Restart);
 
-        var options = BuildOptionsPanel(canvas);
-        UnityEventTools.AddPersistentListener(options.onClosed, pause.BackFromOptions);
+        // Exit to menu: icon button in the top-left corner.
+        var exitRt = UIRect("ExitToMenu", panel.transform, new Vector2(80f, -80f), new Vector2(100f, 100f));
+        exitRt.anchorMin = exitRt.anchorMax = new Vector2(0f, 1f);
+        var exitImg = exitRt.gameObject.AddComponent<Image>();
+        exitImg.sprite = LoadFirstSprite("Assets/Art/UI_Asset/ExitGame.png");
+        exitImg.preserveAspect = true;
+        var exitButton = exitRt.gameObject.AddComponent<Button>();
+        UnityEventTools.AddPersistentListener(exitButton.onClick, pause.AskExit);
+
+        // "Are you sure?" prompt. The dark full-screen backing blocks clicks on the buttons behind it.
+        var confirm = UIPanel("ExitConfirm", panel.transform, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.45f));
+        Stretch(confirm.rectTransform);
+        var box = UIPanel("Box", confirm.transform, Vector2.zero, new Vector2(560, 260), PanelColor);
+        UIText("Question", box.transform, "Exit to the main menu?\n<size=70%>Progress in this level is lost.</size>", new Vector2(0, 55), new Vector2(500, 110), 36);
+        UIButton("Exit", box.transform, "Exit", new Vector2(-120, -70), new Vector2(200, 70), pause.MainMenu);
+        UIButton("Cancel", box.transform, "Cancel", new Vector2(120, -70), new Vector2(200, 70), pause.CancelExit);
+
         Set(pause, "pausePanel", panel.gameObject);
-        Set(pause, "optionsPanel", options);
+        Set(pause, "exitConfirm", confirm.gameObject);
     }
 
     static void BuildVisualNovel()

@@ -95,15 +95,12 @@ public static partial class TestSceneBuilder
     {
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
         new GameObject("CircuitView_Manager").AddComponent<CircuitView_Manager>();
-        var lens = ctx.vcam.Lens;
-        lens.OrthographicSize = 6.5f;
-        ctx.vcam.Lens = lens;
-        ctx.camera.orthographicSize = 6.5f;
     }
 
     #region Builders
 
-    static SimpleDoor_Manager CreateSimpleDoor(string name, Transform parent, float x, float y = 0f)
+    /// <summary>openSide: +1 opens to the right, -1 to the left. The knob sticks out on that side so players can read it.</summary>
+    static SimpleDoor_Manager CreateSimpleDoor(string name, Transform parent, float x, float y = 0f, int openSide = 1)
     {
         var root = new GameObject(name);
         root.transform.SetParent(parent);
@@ -113,13 +110,9 @@ public static partial class TestSceneBuilder
         zone.size = new Vector2(3f, 3f);
         zone.offset = new Vector2(0f, 1.5f);
 
-        var hinge = new GameObject("Hinge").transform;
-        hinge.SetParent(root.transform, false);
-        hinge.localPosition = new Vector3(-0.25f, 0f, 0f);
-
         var panel = new GameObject("Panel") { layer = groundLayer };
-        panel.transform.SetParent(hinge, false);
-        panel.transform.localPosition = new Vector3(0.25f, 1.5f, 0f);
+        panel.transform.SetParent(root.transform, false);
+        panel.transform.localPosition = new Vector3(0f, 1.5f, 0f);
         panel.transform.localScale = new Vector3(0.5f, 3f, 1f);
         var sr = panel.AddComponent<SpriteRenderer>();
         sr.sprite = square;
@@ -128,11 +121,11 @@ public static partial class TestSceneBuilder
         var solid = panel.AddComponent<BoxCollider2D>();
         solid.size = Vector2.one;
 
-        // Knob so the swing is readable
+        // Knob sticks out of the edge on the side the door opens to (a sibling of the panel, so the panel's scale doesn't stretch it)
         var knob = new GameObject("Knob");
-        knob.transform.SetParent(panel.transform, false);
-        knob.transform.localPosition = new Vector3(0.25f, 0f, 0f);
-        knob.transform.localScale = new Vector3(0.3f, 0.05f, 1f);
+        knob.transform.SetParent(root.transform, false);
+        knob.transform.localPosition = new Vector3(openSide * 0.34f, 1.4f, 0f);
+        knob.transform.localScale = new Vector3(0.18f, 0.24f, 1f);
         var knobSr = knob.AddComponent<SpriteRenderer>();
         knobSr.sprite = square;
         knobSr.color = new Color(0.95f, 0.8f, 0.3f);
@@ -141,7 +134,9 @@ public static partial class TestSceneBuilder
         var door = root.AddComponent<SimpleDoor_Manager>();
         Set(door, "profile", doorProfile);
         Set(door, "solidCollider", solid);
-        Set(door, "hinge", hinge);
+        Set(door, "panel", panel.transform);
+        Set(door, "knob", knob.transform);
+        Set(door, "openSide", openSide);
         Set(door, "popupOffset", new Vector2(0f, 3.6f));
         return door;
     }

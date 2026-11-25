@@ -14,7 +14,7 @@ public static partial class TestSceneBuilder
     const string StealthScenePath = "Assets/Scenes/StealthTestLevel.unity";
 
     static EnemyVisionProfile guardVision, cameraVision, sentryVision;
-    static EnemyMovementProfile guardMove, cameraMove;
+    static EnemyMovementProfile guardMove, cameraMove, stationMove;
 
     [MenuItem("Tools/FoxRabbit/Build Stealth Test Scene")]
     public static void BuildStealth()
@@ -74,12 +74,20 @@ public static partial class TestSceneBuilder
         CreateGuard("Sentry_Ledge", enemies, new Vector2(64f, 6.05f), new[] { 60.5f, 66f }, sentryVision, -25f);
         Label("Sign_D2", level, new Vector2(61f, 8f), "Climb the wall, or drop under the ledge\nand sneak past the sentry above");
 
-        // ===== E: Goal =====
-        Solid("Ground_E", level, new Vector2(76f, -1f), new Vector2(14f, 2f), ground);
-        Solid("Wall_Right", level, new Vector2(83.5f, 6f), new Vector2(1f, 16f), wall);
+        // ===== E: Station guard (looks left / right) + dozing guard, then the goal =====
+        Solid("Ground_E", level, new Vector2(84f, -1f), new Vector2(30f, 2f), ground);
+        Solid("Step_E", level, new Vector2(71.5f, 1.6f), new Vector2(1.6f, 0.4f), platform);   // top 1.8
+        Solid("Roof_E", level, new Vector2(76f, 3.2f), new Vector2(5f, 0.5f), platform);      // top 3.45, 2.95 headroom: blocks the guard's view of anyone on top
+        Label("Sign_E", level, new Vector2(76f, 6.5f), "Standing guard: it looks left and right.\nCross on the roof, drop down when it looks away.");
+        CreateStationGuard("StationGuard_E", enemies, new Vector2(76f, 1f), guardVision, -8f, false);
+
+        Label("Sign_E2", level, new Vector2(87f, 5f), "Dozing guard: sneak past while it sleeps (Zzz).\nRed ! = it is about to wake up.");
+        CreateDozingGuard("DozingGuard_E", enemies, new Vector2(88f, 1f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7);
+
+        Solid("Wall_Right", level, new Vector2(99.5f, 6f), new Vector2(1f, 16f), wall);
         var goal = new GameObject("Goal");
         goal.transform.SetParent(level);
-        goal.transform.position = new Vector2(80f, 1.5f);
+        goal.transform.position = new Vector2(95f, 1.5f);
         goal.transform.localScale = new Vector3(1.5f, 3f, 1f);
         var goalSr = goal.AddComponent<SpriteRenderer>();
         goalSr.sprite = square;
@@ -87,44 +95,52 @@ public static partial class TestSceneBuilder
         goalSr.sortingOrder = 2;
         goal.AddComponent<BoxCollider2D>().isTrigger = true;
         goal.AddComponent<LevelGoal>();
-        Label("Sign_Goal", level, new Vector2(80f, 4f), "EXIT");
+        Label("Sign_Goal", level, new Vector2(95f, 4f), "EXIT");
     }
 
     static void AddStealthExtras(Context ctx)
     {
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
-
-        // Wider view for stealth
-        var lens = ctx.vcam.Lens;
-        lens.OrthographicSize = 7f;
-        ctx.vcam.Lens = lens;
-        ctx.camera.orthographicSize = 7f;
     }
 
     #region Enemies
 
-    static GameObject CreateGuard(string name, Transform parent, Vector2 pos, float[] patrolX, EnemyVisionProfile vision, float lookAngle)
+    /// <summary>
+    /// Enemy root with its drawing on a paper "Visual" child: Assets/Art/{artName}Stand.png and {artName}Action.png
+    /// (Action = walking for MovingEnemy, awake for DozingEnemy). Until that art exists, a coloured capsule stands in.
+    /// The root sits 1 unit above the feet, like the old capsule guards. top = head height (root-local).
+    /// </summary>
+    static GameObject CreateEnemyBody(string name, Transform parent, Vector2 pos, string artName, Color placeholder, out SpriteRenderer sr, out float top)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent);
         go.transform.position = pos;
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = capsule;
-        sr.color = new Color(0.75f, 0.3f, 0.3f);
-        sr.sortingOrder = 90;
+        Sprite stand = Art(artName + "Stand"), action = Art(artName + "Action");
+        if (stand != null) sr = AddPaperVisual(go.transform, stand, action, CharacterHeight, -1f, 90, Color.white, out _);
+        else sr = AddPaperVisual(go.transform, capsule, null, capsule.bounds.size.y, -1f, 90, placeholder, out _);
+        top = -1f + (stand != null ? CharacterHeight : capsule.bounds.size.y);
+        return go;
+    }
 
-        float top = sr.sprite.bounds.max.y;
+    static EnemyVision_Manager AddVision(GameObject go, float top, EnemyVisionProfile vision, float lookAngle)
+    {
         var eye = new GameObject("Eye").transform;
         eye.SetParent(go.transform, false);
         eye.localPosition = new Vector3(0f, top * 0.7f, 0f);
-
         var alert = AlertIcon(go.transform, top + 0.5f);
-
         var visionComp = go.AddComponent<EnemyVision_Manager>();
         Set(visionComp, "profile", vision);
         Set(visionComp, "eye", eye);
         Set(visionComp, "lookAngle", lookAngle);
         Set(visionComp, "alertIcon", alert);
+        return visionComp;
+    }
+
+    /// <summary>MovingEnemy: walks between patrol points.</summary>
+    static GameObject CreateGuard(string name, Transform parent, Vector2 pos, float[] patrolX, EnemyVisionProfile vision, float lookAngle)
+    {
+        var go = CreateEnemyBody(name, parent, pos, "MovingEnemy", new Color(0.75f, 0.3f, 0.3f), out var sr, out float top);
+        AddVision(go, top, vision, lookAngle);
 
         var points = new List<Object>();
         for (int i = 0; i < patrolX.Length; i++)
@@ -139,7 +155,45 @@ public static partial class TestSceneBuilder
         Set(move, "movementType", (int)EnemyMovement_Manager.MovementType.Patrol);
         Set(move, "profile", guardMove);
         Set(move, "patrolLookAngle", lookAngle);
+        Set(move, "body", sr);
         SetArray(move, "patrolPoints", points.ToArray());
+        return go;
+    }
+
+    /// <summary>StationEnemy: stands still and turns left / right (paper flip), its cone sweeping with it.</summary>
+    static GameObject CreateStationGuard(string name, Transform parent, Vector2 pos, EnemyVisionProfile vision, float lookAngle, bool startRight)
+    {
+        var go = CreateEnemyBody(name, parent, pos, "StationEnemy", new Color(0.85f, 0.5f, 0.25f), out var sr, out float top);
+        AddVision(go, top, vision, startRight ? lookAngle : 180f - lookAngle);
+        var move = go.AddComponent<EnemyMovement_Manager>();
+        Set(move, "movementType", (int)EnemyMovement_Manager.MovementType.LookAround);
+        Set(move, "profile", stationMove);
+        Set(move, "patrolLookAngle", lookAngle);
+        Set(move, "startFacingRight", startRight);
+        Set(move, "body", sr);
+        return go;
+    }
+
+    /// <summary>DozingEnemy: stays put, sleeps (no cone, Zzz) and wakes (red ! first) in the rhythm you set.</summary>
+    static GameObject CreateDozingGuard(string name, Transform parent, Vector2 pos, EnemyVisionProfile vision, float lookAngle, bool startRight,
+        Vector2 sleepTime, Vector2 awakeTime, int seed)
+    {
+        var go = CreateEnemyBody(name, parent, pos, "DozingEnemy", new Color(0.55f, 0.4f, 0.8f), out var sr, out float top);
+        AddVision(go, top, vision, startRight ? lookAngle : 180f - lookAngle);
+        var move = go.AddComponent<EnemyMovement_Manager>();
+        Set(move, "movementType", (int)EnemyMovement_Manager.MovementType.Stationary);
+        Set(move, "startFacingRight", startRight);
+        Set(move, "body", sr);
+
+        var anchor = new GameObject("IconAnchor").transform;
+        anchor.SetParent(go.transform, false);
+        anchor.localPosition = new Vector3(0f, top + 0.3f, 0f);
+        var doze = go.AddComponent<EnemyDoze>();
+        Set(doze, "iconAnchor", anchor);
+        Set(doze, "paper", sr.GetComponent<PaperSpriteAnimator>());
+        Set(doze, "sleepTime", sleepTime);
+        Set(doze, "awakeTime", awakeTime);
+        Set(doze, "seed", seed);
         return go;
     }
 
@@ -231,6 +285,8 @@ public static partial class TestSceneBuilder
             { p.moveSpeed = 2f; p.waitDuration = 1.5f; p.turnDuration = 0.3f; p.moveEase = Ease.InOutSine; });
         cameraMove = Profile<EnemyMovementProfile>("Movement_Camera", p =>
             { p.rotateDuration = 1.6f; p.rotateWaitDuration = 1.2f; });
+        stationMove = Profile<EnemyMovementProfile>("Movement_Station", p =>
+            { p.waitDuration = 2.5f; p.turnDuration = 0.35f; });
     }
 
     /// <summary>Load the profile asset, or create it with the given starting values.</summary>

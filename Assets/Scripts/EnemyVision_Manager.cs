@@ -58,6 +58,10 @@ public class EnemyVision_Manager : MonoBehaviour
     public bool SeesPlayer { get; private set; }
     public PlayerCharacter SeenCharacter { get; private set; }
     public bool DebugView { get => debugView; set => debugView = value; }
+    /// <summary>Eyes shut (dozing): sees nothing, suspicion drains. Driven by EnemyDoze.</summary>
+    public bool EyesClosed { get; set; }
+    /// <summary>0..1 length of the drawn cone (0 = hidden). Lets the cone grow as the eyes open.</summary>
+    public float ConeOpen { get; set; } = 1f;
 
     static readonly HashSet<Collider2D> playerColliders = new HashSet<Collider2D>();
     static PlayerCharacter[] cachedCharacters;
@@ -115,6 +119,7 @@ public class EnemyVision_Manager : MonoBehaviour
         bool drawCone = showVisionCone || debugView;
         if (coneRenderer != null)
         {
+            drawCone &= ConeOpen > 0.001f;
             coneRenderer.enabled = drawCone;
             if (drawCone) BuildCone();
         }
@@ -130,7 +135,7 @@ public class EnemyVision_Manager : MonoBehaviour
 
     #region Detection
 
-    bool IsBlind => blindDuringTimeStop && TimeStop_Manager.IsTimeStopped;
+    bool IsBlind => EyesClosed || (blindDuringTimeStop && TimeStop_Manager.IsTimeStopped);
 
     void UpdateSuspicion(PlayerCharacter seen)
     {
@@ -181,9 +186,9 @@ public class EnemyVision_Manager : MonoBehaviour
             Vector2 point = new Vector2(b.center.x, b.center.y + b.extents.y * 0.8f * (1 - i));
             Vector2 to = point - origin;
             float dist = to.magnitude;
-            if (dist > profile.radius || dist < 0.0001f) continue;
+            if (dist > profile.radius * ConeOpen || dist < 0.0001f) continue; // what you see drawn is what it sees
 
-            bool inProximity = dist <= profile.proximityRadius;
+            bool inProximity = dist <= profile.proximityRadius * ConeOpen;
             if (!inProximity)
             {
                 float angle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg;
@@ -278,7 +283,7 @@ public class EnemyVision_Manager : MonoBehaviour
         }
 
         Color color = Color.Lerp(profile.idleColor, profile.alertColor, Suspicion);
-        if (IsBlind) color = new Color(0.6f, 0.6f, 0.65f, profile.idleColor.a * 0.5f);
+        if (IsBlind && !EyesClosed) color = new Color(0.6f, 0.6f, 0.65f, profile.idleColor.a * 0.5f);
         Color edge = new Color(color.r, color.g, color.b, color.a * 0.35f);
 
         Vector2 origin = Eye.position;
@@ -291,7 +296,7 @@ public class EnemyVision_Manager : MonoBehaviour
         {
             float a = (start + step * i) * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-            float dist = CastDistance(origin, dir, profile.radius);
+            float dist = CastDistance(origin, dir, profile.radius * ConeOpen);
             Vector2 end = origin + dir * dist;
             vertices[i + 1] = coneTransform.InverseTransformPoint(end);
             colors[i + 1] = Color.Lerp(color, edge, dist / profile.radius);

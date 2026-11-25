@@ -21,6 +21,8 @@ public static partial class TestSceneBuilder
     const string ScenePath = "Assets/Scenes/TestLevel.unity";
     internal const string AssetFolder = "Assets/Scenes/TestLevel_Assets";
     const string GroundLayer = "Ground";
+    /// <summary>Gameplay camera half-height (units): 10 units tall, so a 1.9-unit character fills about a fifth of the screen.</summary>
+    internal const float CameraSize = 5f;
 
     internal static Sprite square;
     internal static Sprite capsule;
@@ -60,7 +62,7 @@ public static partial class TestSceneBuilder
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
         var cam = camGo.AddComponent<Camera>();
         cam.orthographic = true;
-        cam.orthographicSize = 6f;
+        cam.orthographicSize = CameraSize;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.16f, 0.2f, 0.27f);
         camGo.transform.position = new Vector3(0, 2, -10);
@@ -77,7 +79,7 @@ public static partial class TestSceneBuilder
         vcamGo.transform.position = new Vector3(0, 2, -10);
         var vcam = vcamGo.AddComponent<CinemachineCamera>();
         var lens = vcam.Lens;
-        lens.OrthographicSize = 6f;
+        lens.OrthographicSize = CameraSize;
         vcam.Lens = lens;
         var composer = vcamGo.AddComponent<CinemachinePositionComposer>();
         composer.CameraDistance = 10f;
@@ -110,17 +112,17 @@ public static partial class TestSceneBuilder
 
         // ---------- Players ----------
         var playerRoot = new GameObject("> Player");
-        var portal0 = CreatePortalPrefab("Portal_0", new Color(0.35f, 0.75f, 1f));
-        var portal1 = CreatePortalPrefab("Portal_1", new Color(1f, 0.6f, 0.25f));
+        var portal0 = CreatePortalPrefab("Portal_0", new Color(0.35f, 0.75f, 1f), Art("PricillaPortal_Blue"));
+        var portal1 = CreatePortalPrefab("Portal_1", new Color(1f, 0.6f, 0.25f), Art("PricillaPortal_Orange"));
 
-        var tetra = CreateCharacter("Player_Tetra", "Tetra", new Color(0.4f, 0.45f, 1f), tetraPos, playerRoot.transform);
-        var pricilla = CreateCharacter("Player_Pricilla", "Pricilla", new Color(0.9f, 0.35f, 0.45f), pricillaPos, playerRoot.transform);
+        var tetra = CreateCharacter("Player_Tetra", "Tetra", new Color(0.4f, 0.45f, 1f), tetraPos, playerRoot.transform, out float tetraHalf);
+        var pricilla = CreateCharacter("Player_Pricilla", "Pricilla", new Color(0.9f, 0.35f, 0.45f), pricillaPos, playerRoot.transform, out float pricillaHalf);
 
         // Tetra: hourglass + time stop
         var hourglassSprite = LoadFirstSprite("Assets/UI/Hourglass_350x500.png");
         var hgGo = new GameObject("Hourglass");
         hgGo.transform.SetParent(tetra.transform, false);
-        hgGo.transform.localPosition = new Vector3(0.75f, 0.7f, 0);
+        hgGo.transform.localPosition = new Vector3(tetraHalf + 0.3f, 0.7f, 0); // just outside the drawing
         var hgSr = hgGo.AddComponent<SpriteRenderer>();
         hgSr.sprite = hourglassSprite != null ? hourglassSprite : square;
         hgSr.color = new Color(0.75f, 0.85f, 1f, 0.9f);
@@ -137,8 +139,8 @@ public static partial class TestSceneBuilder
         Set(tetra, "ability", timeStop);
 
         // Pricilla: 2 charge bars + teleport
-        var bar0 = CreateBlockSprite("PortalBar_0", pricilla.transform, new Vector2(0.65f, 0.55f), new Vector2(0.12f, 0.45f), new Color(0.35f, 0.75f, 1f), 5);
-        var bar1 = CreateBlockSprite("PortalBar_1", pricilla.transform, new Vector2(0.85f, 0.55f), new Vector2(0.12f, 0.45f), new Color(1f, 0.6f, 0.25f), 5);
+        var bar0 = CreateBlockSprite("PortalBar_0", pricilla.transform, new Vector2(pricillaHalf + 0.15f, 0.55f), new Vector2(0.12f, 0.45f), new Color(0.35f, 0.75f, 1f), 5);
+        var bar1 = CreateBlockSprite("PortalBar_1", pricilla.transform, new Vector2(pricillaHalf + 0.35f, 0.55f), new Vector2(0.12f, 0.45f), new Color(1f, 0.6f, 0.25f), 5);
 
         var teleport = pricilla.gameObject.AddComponent<Teleportation_Manager>();
         SetArray(teleport, "portalPrefabs", portal0, portal1);
@@ -254,22 +256,38 @@ public static partial class TestSceneBuilder
 
     #region Characters & portals
 
-    static PlayerCharacter CreateCharacter(string objName, string displayName, Color color, Vector2 pos, Transform parent)
+    /// <summary>Character with its Assets/Art/{displayName}Stand / {displayName}Walk drawing (capsule placeholder if missing).
+    /// halfWidth = half the visible width, to place side UI (hourglass, portal bars) just outside the drawing.</summary>
+    static PlayerCharacter CreateCharacter(string objName, string displayName, Color color, Vector2 pos, Transform parent, out float halfWidth)
     {
         var go = new GameObject(objName) { tag = "Tetra" }; // both excluded from the time stop filter, like your scene
         go.transform.SetParent(parent);
         go.transform.position = pos;
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = capsule;
-        sr.color = color;
-        sr.sortingOrder = 100;
+
+        Sprite stand = Art(displayName + "Stand"), walk = Art(displayName + "Walk");
+        Vector2 visible;
+        float colHeight;
+        SpriteRenderer sr;
+        if (stand != null)
+        {
+            colHeight = CharacterHeight * 0.97f;
+            sr = AddPaperVisual(go.transform, stand, walk, CharacterHeight, -colHeight * 0.5f, 100, Color.white, out visible);
+        }
+        else
+        {
+            colHeight = capsule.bounds.size.y * 0.98f;
+            sr = AddPaperVisual(go.transform, capsule, null, capsule.bounds.size.y, -capsule.bounds.size.y * 0.5f, 100, color, out visible);
+        }
+        halfWidth = visible.x * 0.5f;
 
         var character = go.AddComponent<PlayerCharacter>(); // adds Rigidbody2D + CapsuleCollider2D
+        Set(character, "body", sr);
         var col = go.GetComponent<CapsuleCollider2D>();
-        Bounds b = sr.sprite.bounds;
-        col.size = new Vector2(b.size.x * 0.9f, b.size.y * 0.98f);
-        col.offset = b.center;
-        col.direction = b.size.y >= b.size.x ? CapsuleDirection2D.Vertical : CapsuleDirection2D.Horizontal;
+        // Collider hugs the drawing (a bit narrower), so the art only overhangs a door or wall by a thin margin.
+        col.size = new Vector2(visible.x * ColliderWidthShare, colHeight);
+        col.offset = Vector2.zero;
+        col.direction = CapsuleDirection2D.Vertical;
+        Bounds b = new Bounds(Vector3.zero, new Vector3(visible.x, CharacterHeight, 0f));
         var rb = go.GetComponent<Rigidbody2D>();
         rb.gravityScale = 3f;
 
@@ -293,21 +311,34 @@ public static partial class TestSceneBuilder
         return character;
     }
 
-    static GameObject CreatePortalPrefab(string name, Color color)
+    /// <summary>Portal prefab with Pricilla's portal drawing (capsule placeholder if missing).
+    /// The portal is placed half a unit above the feet (Teleportation_Manager.placeOffset), so its drawing starts 0.5 below the pivot.</summary>
+    static GameObject CreatePortalPrefab(string name, Color color, Sprite art)
     {
+        const float portalHeight = 2.3f, feetY = -0.5f;
         var go = new GameObject(name);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = capsule;
-        sr.color = new Color(color.r, color.g, color.b, 0.75f);
-        sr.sortingOrder = 50;
+        float top;
+        if (art != null)
+        {
+            AddPaperVisual(go.transform, art, null, portalHeight, feetY, 50, Color.white, out _);
+            Object.DestroyImmediate(go.GetComponentInChildren<PaperSpriteAnimator>()); // portals don't walk
+            top = feetY + portalHeight;
+        }
+        else
+        {
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = capsule;
+            sr.color = new Color(color.r, color.g, color.b, 0.75f);
+            sr.sortingOrder = 50;
+            top = sr.sprite.bounds.max.y;
+        }
         var box = go.AddComponent<BoxCollider2D>();
         box.isTrigger = true;
-        box.size = new Vector2(sr.sprite.bounds.size.x * 0.8f, sr.sprite.bounds.size.y);
-        box.offset = sr.sprite.bounds.center;
+        box.size = new Vector2(1.2f, 2f);  // about a character, standing in the portal
+        box.offset = new Vector2(0f, feetY + 1f);
         var portal = go.AddComponent<Portal>();
         portal.exitOffset = Vector2.zero;
 
-        float top = sr.sprite.bounds.max.y;
         portal.teleportPrompt = PromptText("Prompt_E", go.transform, new Vector2(-0.35f, top + 0.4f), "[E]");
         portal.recallPrompt = PromptText("Prompt_F", go.transform, new Vector2(0.35f, top + 0.4f), "[F]");
 

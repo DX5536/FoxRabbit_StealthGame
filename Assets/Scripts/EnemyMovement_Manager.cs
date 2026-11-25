@@ -8,14 +8,15 @@ using UnityEngine.Events;
 ///   Patrol         : walks along X between patrol points (empty GameObjects), waits, turns, continues.
 ///                    Only the X of each point is used, the enemy keeps its own height.
 ///   RotateInPlace  : (cameras) stays put and rotates its vision between look angles: wait - rotate - wait - rotate.
-///   Stationary     : does nothing (static guard).
+///   LookAround     : (standing guard) stays put and turns left / right: wait - paper flip - wait - flip back.
+///   Stationary     : does nothing (static guard, e.g. a dozing guard driven by EnemyDoze).
 /// Freezes during Tetra's time stop and on game over.
 /// Works together with EnemyVision_Manager on the same object (turns the vision with the enemy).
 /// </summary>
 [DisallowMultipleComponent]
 public class EnemyMovement_Manager : MonoBehaviour
 {
-    public enum MovementType { Patrol, RotateInPlace, Stationary }
+    public enum MovementType { Patrol, RotateInPlace, Stationary, LookAround }
     public enum PatrolLoop
     {
         /// <summary>A, B, C, B, A, B...</summary>
@@ -25,6 +26,8 @@ public class EnemyMovement_Manager : MonoBehaviour
     }
 
     [SerializeField] MovementType movementType = MovementType.Patrol;
+    [Tooltip("Facing at start for LookAround / Stationary (Patrol faces its next point).")]
+    [SerializeField] bool startFacingRight = true;
     [SerializeField] EnemyMovementProfile profile;
     [Tooltip("Empty = EnemyVision_Manager on this object.")]
     [SerializeField] EnemyVision_Manager vision;
@@ -35,8 +38,10 @@ public class EnemyMovement_Manager : MonoBehaviour
     [SerializeField] PatrolLoop loopMode = PatrolLoop.PingPong;
     [Tooltip("Body sprite flipped when walking left. Empty = SpriteRenderer on this object.")]
     [SerializeField] SpriteRenderer body;
-    [Tooltip("Tick if the body sprite faces left by default.")]
+    [Tooltip("Tick if the body sprite faces left by default (ignored when the body has a PaperSpriteAnimator, set it there).")]
     [SerializeField] bool spriteFacesLeft = false;
+    [Tooltip("Paper animation on the body (walk hop, paper flip). Empty = the one on Body, if any.")]
+    [SerializeField] PaperSpriteAnimator paper;
     [Tooltip("Vision angle while facing right (mirrored when facing left). 0 = straight ahead, -15 = slightly down.")]
     [SerializeField] float patrolLookAngle = -10f;
 
@@ -76,6 +81,8 @@ public class EnemyMovement_Manager : MonoBehaviour
     {
         if (vision == null) vision = GetComponent<EnemyVision_Manager>();
         if (body == null) body = GetComponent<SpriteRenderer>();
+        if (paper == null && body != null) paper = body.GetComponent<PaperSpriteAnimator>();
+        FacingRight = startFacingRight;
     }
 
     void OnEnable()
@@ -92,6 +99,8 @@ public class EnemyMovement_Manager : MonoBehaviour
 
     void Start()
     {
+        // Stationary keeps the vision angle set on EnemyVision_Manager; only the sprite faces the start side.
+        if (movementType == MovementType.Stationary && paper != null) paper.SetFacing(FacingRight ? 1 : -1, true);
         if (profile == null && movementType != MovementType.Stationary)
         {
             Debug.LogWarning($"[EnemyMovement] '{name}' has no EnemyMovementProfile.", this);
@@ -106,6 +115,11 @@ public class EnemyMovement_Manager : MonoBehaviour
                 pointIndex = ClosestPointIndex();
                 SetFacing(patrolPoints.Count > 1 ? patrolPoints[NextIndex(pointIndex, out _)].position.x >= transform.position.x : FacingRight, true);
                 PatrolStep();
+                break;
+
+            case MovementType.LookAround:
+                SetFacing(FacingRight, true);
+                LookAroundStep();
                 break;
 
             case MovementType.RotateInPlace:
@@ -195,8 +209,28 @@ public class EnemyMovement_Manager : MonoBehaviour
     void SetFacing(bool right, bool applyVision)
     {
         FacingRight = right;
-        if (body != null) body.flipX = right == spriteFacesLeft;
+        if (paper != null) paper.SetFacing(right ? 1 : -1, applyVision); // applyVision = snap at start, flip otherwise
+        else if (body != null) body.flipX = right == spriteFacesLeft;
         if (applyVision) ApplyLookAngle(FacingAngle(right));
+    }
+
+    #endregion
+
+    #region Look around
+
+    // Wait, turn to the other side (vision sweeps with the paper flip), repeat. Uses the profile's Wait / Turn durations.
+    void LookAroundStep()
+    {
+        bool goRight = !FacingRight;
+        sequence?.Kill();
+        sequence = DOTween.Sequence().SetLink(gameObject);
+        sequence.AppendInterval(profile.waitDuration);
+        sequence.AppendCallback(() => { SetFacing(goRight, false); onTurn?.Invoke(); });
+        if (vision != null && profile.turnDuration > 0f)
+            sequence.Append(DOTween.To(() => vision.LookAngle, a => vision.LookAngle = a, FacingAngle(goRight), profile.turnDuration).SetEase(Ease.InOutSine));
+        else sequence.AppendCallback(() => ApplyLookAngle(FacingAngle(goRight)));
+        sequence.OnComplete(LookAroundStep);
+        if (IsFrozen) sequence.Pause();
     }
 
     #endregion

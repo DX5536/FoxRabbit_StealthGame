@@ -9,8 +9,7 @@ using UnityEngine;
 public class DoorProfile : ScriptableObject
 {
     [Header("Swing (Simple Door)")]
-    [Tooltip("How far the door swings open around its hinge (Y axis), in degrees.")]
-    [Range(30f, 89f)] public float openAngle = 80f;
+    [Tooltip("Seconds for the door to swing open / shut.")]
     [Min(0.01f)] public float swingDuration = 0.3f;
     public Ease openEase = Ease.OutBack;
     public Ease closeEase = Ease.InQuad;

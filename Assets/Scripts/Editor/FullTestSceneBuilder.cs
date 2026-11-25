@@ -9,7 +9,8 @@ using UnityEngine;
 ///   3. Timed security door (console before it, time stop pauses the countdown)
 ///   4. Camera room, platform console opens a toggle security door  -> Checkpoint 2
 ///   5. Sprint gap, wall climb, sentry ledge, crushers that freeze in time stop
-///   6. Exit (both characters)
+///   6. Standing guard under a roof (looks left / right) -> Checkpoint 3 -> dozing guard
+///   7. Exit (both characters)
 /// Layout rules: step up <= 1.9 (jump 2.6), walking gaps <= 2.5, 2.5+ headroom, sprint gap 4.5.
 /// </summary>
 public static partial class TestSceneBuilder
@@ -38,9 +39,9 @@ public static partial class TestSceneBuilder
         Color cover = new Color(0.4f, 0.33f, 0.28f);
 
         // Shell
-        Solid("Ceiling", level, new Vector2(50f, CeilingY), new Vector2(126f, 0.5f), wall);
+        Solid("Ceiling", level, new Vector2(61f, CeilingY), new Vector2(148f, 0.5f), wall);   // x -13 to 135
         Solid("Wall_Left", level, new Vector2(-12.5f, 4f), new Vector2(1f, 10f), wall);
-        Solid("Wall_Right", level, new Vector2(112.5f, 4f), new Vector2(1f, 10f), wall);
+        Solid("Wall_Right", level, new Vector2(134.5f, 4f), new Vector2(1f, 10f), wall);
 
         // ===== 0. Start =====
         Solid("Ground_Start", level, new Vector2(-3f, -1f), new Vector2(18f, 2f), ground);
@@ -100,7 +101,7 @@ public static partial class TestSceneBuilder
         Solid("Pit_Floor", level, new Vector2(82.25f, -6f), new Vector2(4.5f, 2f), ground);     // gap 80-84.5
         Solid("Pit_Step_1", level, new Vector2(81f, -3.5f), new Vector2(1.6f, 0.5f), platform);   // top -3.25
         Solid("Pit_Step_2", level, new Vector2(83.3f, -1.6f), new Vector2(1.4f, 0.5f), platform); // top -1.35
-        Solid("Ground_6", level, new Vector2(98.25f, -1f), new Vector2(27.5f, 2f), ground);     // x 84.5-112
+        Solid("Ground_6", level, new Vector2(109.25f, -1f), new Vector2(49.5f, 2f), ground);    // x 84.5-134
         Solid("Step_5", level, new Vector2(87f, 1.6f), new Vector2(2f, 0.4f), platform);        // top 1.8
         Solid("Wall_5", level, new Vector2(90f, 1.75f), new Vector2(1.5f, 3.5f), wall);         // top 3.5
         Solid("Ledge_5", level, new Vector2(96f, 4.8f), new Vector2(10f, 0.5f), platform);      // x 91-101, top 5.05
@@ -116,10 +117,21 @@ public static partial class TestSceneBuilder
         }
         Label("Sign_5", level, new Vector2(86f, 6.5f), "Sprint-jump the gap. Climb over, or sneak under the ledge\n(crushers freeze during time stop).");
 
-        // ===== 6. Exit (both characters) =====
+        // ===== 6. Standing guard + dozing guard (x 104-128) =====
+        // Standing guard turns left / right under a roof: cross on top (the roof blocks its view), drop off when it looks away.
+        // Its cone ends at x 116 and the dozing guard's at x 120, so x 116-120 is a safe spot with a checkpoint.
+        Solid("Step_6", level, new Vector2(105.5f, 1.6f), new Vector2(1.6f, 0.4f), platform);   // top 1.8
+        Solid("Roof_6", level, new Vector2(110f, 3.2f), new Vector2(5f, 0.5f), platform);       // x 107.5-112.5, top 3.45, 2.95 headroom below
+        CreateStationGuard("StationGuard_6", enemies, new Vector2(110f, 1f), guardVision, -8f, false);
+        Label("Sign_6", level, new Vector2(110f, 6.5f), "Standing guard looks left and right.\nCross the roof, drop off when it looks away.");
+        PlaceCheckpoint(checkpoints, new Vector2(118f, 1f));
+        CreateDozingGuard("DozingGuard_6", enemies, new Vector2(126f, 1f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7);
+        Label("Sign_6B", level, new Vector2(123f, 6f), "Dozing guard: pass while it sleeps.\nRed ! = it wakes up in a second.");
+
+        // ===== 7. Exit (both characters) =====
         var goal = new GameObject("Goal");
         goal.transform.SetParent(level);
-        goal.transform.position = new Vector2(108f, 1.5f);
+        goal.transform.position = new Vector2(131f, 1.5f);
         goal.transform.localScale = new Vector3(2f, 3f, 1f);
         var goalSr = goal.AddComponent<SpriteRenderer>();
         goalSr.sprite = square;
@@ -128,17 +140,13 @@ public static partial class TestSceneBuilder
         goal.AddComponent<BoxCollider2D>().isTrigger = true;
         var levelGoal = goal.AddComponent<LevelGoal>();
         Set(levelGoal, "requireBothCharacters", true);
-        Label("Sign_Goal", level, new Vector2(108f, 4.5f), "EXIT - bring both");
+        Label("Sign_Goal", level, new Vector2(131f, 4.5f), "EXIT - bring both");
     }
 
     static void AddFullExtras(Context ctx)
     {
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
         new GameObject("CircuitView_Manager").AddComponent<CircuitView_Manager>();
-        var lens = ctx.vcam.Lens;
-        lens.OrthographicSize = 7f;
-        ctx.vcam.Lens = lens;
-        ctx.camera.orthographicSize = 7f;
         AddGameSystems(ctx); // SoundManager + sounds, Pause menu, visual novel intro
     }
 

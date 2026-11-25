@@ -17,6 +17,11 @@ public class PlayerCharacter : MonoBehaviour
     public string characterName = "Character";
     [Tooltip("Main body sprite (flipped when turning, tinted when not selected). Empty = SpriteRenderer on this object.")]
     [SerializeField] SpriteRenderer body;
+    [Tooltip("Paper animation on the body (walk hop, squash, paper flip). Empty = the one on Body, if any.")]
+    [SerializeField] PaperSpriteAnimator paper;
+    [Tooltip("Squash & stretch kick on jump (+) and landing (-).")]
+    [SerializeField] float jumpStretch = 0.25f;
+    [SerializeField] float landSquash = 0.3f;
     [Tooltip("Special ability triggered with [F]. Assign manually (e.g. TimeStop_Manager / Teleportation_Manager).")]
     public CharacterAbility ability;
 
@@ -103,6 +108,7 @@ public class PlayerCharacter : MonoBehaviour
         col = GetComponent<CapsuleCollider2D>();
         if (body == null) body = GetComponent<SpriteRenderer>();
         if (body != null) bodyBaseColor = body.color;
+        if (paper == null && body != null) paper = body.GetComponent<PaperSpriteAnimator>();
         baseScale = transform.localScale;
 
         rb.freezeRotation = true;
@@ -129,6 +135,7 @@ public class PlayerCharacter : MonoBehaviour
     void Update()
     {
         UpdateGrounded();
+        if (paper != null) paper.SetMotion(IsSelected && !MovementLocked && Mathf.Abs(moveInput) > 0.01f, IsGrounded);
     }
 
     void FixedUpdate()
@@ -152,6 +159,7 @@ public class PlayerCharacter : MonoBehaviour
             lastJumpPressedTime = -99f;
             lastGroundedTime = -99f;
             onJump?.Invoke();
+            if (paper != null) paper.Impulse(jumpStretch);
         }
 
         // Snappier fall
@@ -184,7 +192,8 @@ public class PlayerCharacter : MonoBehaviour
             if (newFacing != Facing)
             {
                 Facing = newFacing;
-                if (body != null) body.flipX = Facing < 0;
+                if (paper != null) paper.SetFacing(Facing);
+                else if (body != null) body.flipX = Facing < 0;
             }
         }
     }
@@ -324,7 +333,11 @@ public class PlayerCharacter : MonoBehaviour
         {
             lastGroundedTime = Time.time;
             if (rb.linearVelocity.y <= 0.01f) isJumping = false;
-            if (!wasGrounded) onLand?.Invoke();
+            if (!wasGrounded)
+            {
+                onLand?.Invoke();
+                if (paper != null) paper.Impulse(-landSquash);
+            }
         }
     }
 
