@@ -111,12 +111,16 @@ public static partial class TestSceneBuilder
     /// The root sits 1 unit above the feet, like the old capsule guards. top = head height (root-local).
     /// </summary>
     static GameObject CreateEnemyBody(string name, Transform parent, Vector2 pos, string artName, Color placeholder, out SpriteRenderer sr, out float top)
+        => CreateEnemyBody(name, parent, pos, Art(artName + "Stand"), Art(artName + "Action"), Color.white, placeholder, out sr, out top);
+
+    /// <summary>Same, with explicit sprites and a tint (e.g. a recoloured Tetra as a stand-in). stand = null: coloured capsule.</summary>
+    static GameObject CreateEnemyBody(string name, Transform parent, Vector2 pos, Sprite stand, Sprite action, Color tint, Color placeholder,
+        out SpriteRenderer sr, out float top)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent);
         go.transform.position = pos;
-        Sprite stand = Art(artName + "Stand"), action = Art(artName + "Action");
-        if (stand != null) sr = AddPaperVisual(go.transform, stand, action, CharacterHeight, -1f, 90, Color.white, out _);
+        if (stand != null) sr = AddPaperVisual(go.transform, stand, action, CharacterHeight, -1f, 90, tint, out _);
         else sr = AddPaperVisual(go.transform, capsule, null, capsule.bounds.size.y, -1f, 90, placeholder, out _);
         top = -1f + (stand != null ? CharacterHeight : capsule.bounds.size.y);
         return go;
@@ -136,10 +140,13 @@ public static partial class TestSceneBuilder
         return visionComp;
     }
 
-    /// <summary>MovingEnemy: walks between patrol points.</summary>
+    /// <summary>MovingEnemy: walks between patrol points. Until MovingEnemyStand/Action art exists, a red-tinted Tetra stands in.</summary>
     static GameObject CreateGuard(string name, Transform parent, Vector2 pos, float[] patrolX, EnemyVisionProfile vision, float lookAngle)
     {
-        var go = CreateEnemyBody(name, parent, pos, "MovingEnemy", new Color(0.75f, 0.3f, 0.3f), out var sr, out float top);
+        Sprite stand = Art("MovingEnemyStand"), action = Art("MovingEnemyAction");
+        Color tint = Color.white;
+        if (stand == null) { stand = Art("TetraStand"); action = Art("TetraWalk"); tint = new Color(1f, 0.45f, 0.45f); }
+        var go = CreateEnemyBody(name, parent, pos, stand, action, tint, new Color(0.75f, 0.3f, 0.3f), out var sr, out float top);
         AddVision(go, top, vision, lookAngle);
 
         var points = new List<Object>();
@@ -174,11 +181,26 @@ public static partial class TestSceneBuilder
         return go;
     }
 
-    /// <summary>DozingEnemy: stays put, sleeps (no cone, Zzz) and wakes (red ! first) in the rhythm you set.</summary>
+    /// <summary>
+    /// DozingEnemy: stays put, sleeps (no cone, Zzz) and wakes (red ! first) in the rhythm you set.
+    /// asleep / awake: this guard's own drawings (e.g. RequiemDoze / RequiemStand); empty = DozingEnemyStand / Action art or a capsule.
+    /// </summary>
     static GameObject CreateDozingGuard(string name, Transform parent, Vector2 pos, EnemyVisionProfile vision, float lookAngle, bool startRight,
-        Vector2 sleepTime, Vector2 awakeTime, int seed)
+        Vector2 sleepTime, Vector2 awakeTime, int seed, Sprite asleep = null, Sprite awake = null, bool showZzz = true)
     {
-        var go = CreateEnemyBody(name, parent, pos, "DozingEnemy", new Color(0.55f, 0.4f, 0.8f), out var sr, out float top);
+        SpriteRenderer sr;
+        float top;
+        GameObject go;
+        if (awake != null)
+        {
+            // Sized by the awake (standing) drawing; asleep shows by default, awake = the paper's Action sprite.
+            go = CreateEnemyBody(name, parent, pos, awake, null, Color.white, Color.white, out sr, out top);
+            var paper = sr.GetComponent<PaperSpriteAnimator>();
+            Set(paper, "standSprite", asleep != null ? asleep : awake);
+            Set(paper, "actionSprite", awake);
+            if (asleep != null) sr.sprite = asleep;
+        }
+        else go = CreateEnemyBody(name, parent, pos, "DozingEnemy", new Color(0.55f, 0.4f, 0.8f), out sr, out top);
         AddVision(go, top, vision, startRight ? lookAngle : 180f - lookAngle);
         var move = go.AddComponent<EnemyMovement_Manager>();
         Set(move, "movementType", (int)EnemyMovement_Manager.MovementType.Stationary);
@@ -194,6 +216,7 @@ public static partial class TestSceneBuilder
         Set(doze, "sleepTime", sleepTime);
         Set(doze, "awakeTime", awakeTime);
         Set(doze, "seed", seed);
+        Set(doze, "showZzz", showZzz);
         return go;
     }
 

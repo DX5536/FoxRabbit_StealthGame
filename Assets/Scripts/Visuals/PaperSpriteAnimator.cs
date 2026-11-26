@@ -17,8 +17,12 @@ public class PaperSpriteAnimator : MonoBehaviour
     [SerializeField] Sprite standSprite;
     [Tooltip("Shown while moving (or when forced). Empty = keep the stand sprite.")]
     [SerializeField] Sprite actionSprite;
-    [Tooltip("Show the action sprite while moving faster than Move Threshold.")]
+    [Tooltip("Show the action sprite while moving faster than Move Threshold (and in mid-air).")]
     [SerializeField] bool actionWhenMoving = true;
+    [Tooltip("Walking swaps Stand / Action on every step (on foot-down) instead of holding Action. Mid-air always holds Action.")]
+    [SerializeField] bool alternateWhenWalking = true;
+    [Tooltip("Seconds each pose stays on screen while walking (lower = faster Stand / Action swaps).")]
+    [Min(0.02f)] [SerializeField] float walkPoseSwitchTime = 0.15f;
     [Tooltip("Tick if the art is drawn facing left.")]
     [SerializeField] bool artFacesLeft = false;
 
@@ -70,6 +74,8 @@ public class PaperSpriteAnimator : MonoBehaviour
     float halfHeight;          // local units from pivot to the sprite's bottom edge (feet)
     Vector3 lastRootPos;
     float stepPhase, moveBlend, groundBlend = 1f;
+    float poseTimer;
+    bool actionPose = true; // walking starts on the Action pose, so a step reads at once
     float squash, squashVel;   // spring: + = stretch tall, - = squash flat
     float flipT = 1f;          // 0..1 progress of the current flip
     int flipFrom = 1;
@@ -118,7 +124,16 @@ public class PaperSpriteAnimator : MonoBehaviour
         else if (IsMoving) stepPhase += dt * airSwayRate * Mathf.PI * 2f; // steering mid-air: slow sway, no hop
         else stepPhase = Mathf.MoveTowards(stepPhase, Mathf.Round(stepPhase / Mathf.PI) * Mathf.PI, dt * 6f); // settle at a foot-down pose
 
-        Sprite want = (ForceAction || (actionWhenMoving && IsMoving)) && actionSprite != null ? actionSprite : standSprite;
+        // Walking: Stand / Action swap every Walk Pose Switch Time. Mid-air: hold Action (also a straight-up jump).
+        if (IsMoving && grounded)
+        {
+            poseTimer += dt;
+            if (poseTimer >= walkPoseSwitchTime) { poseTimer -= walkPoseSwitchTime; actionPose = !actionPose; }
+        }
+        else { poseTimer = 0f; actionPose = true; }
+        bool walkPose = IsMoving && (!alternateWhenWalking || actionPose);
+        bool showAction = ForceAction || (actionWhenMoving && (!grounded || walkPose));
+        Sprite want = showAction && actionSprite != null ? actionSprite : standSprite;
         if (want != null && sr.sprite != want) sr.sprite = want;
 
         // Damped spring back to rest for jump / land.

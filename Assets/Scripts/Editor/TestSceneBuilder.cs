@@ -315,7 +315,7 @@ public static partial class TestSceneBuilder
     /// The portal is placed half a unit above the feet (Teleportation_Manager.placeOffset), so its drawing starts 0.5 below the pivot.</summary>
     static GameObject CreatePortalPrefab(string name, Color color, Sprite art)
     {
-        const float portalHeight = 2.3f, feetY = -0.5f;
+        const float portalHeight = CharacterHeight * 0.75f, feetY = -0.5f; // about 3/4 of Pricilla
         var go = new GameObject(name);
         float top;
         if (art != null)

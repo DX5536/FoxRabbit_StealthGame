@@ -125,7 +125,9 @@ public static partial class TestSceneBuilder
         CreateStationGuard("StationGuard_6", enemies, new Vector2(110f, 1f), guardVision, -8f, false);
         Label("Sign_6", level, new Vector2(110f, 6.5f), "Standing guard looks left and right.\nCross the roof, drop off when it looks away.");
         PlaceCheckpoint(checkpoints, new Vector2(118f, 1f));
-        CreateDozingGuard("DozingGuard_6", enemies, new Vector2(126f, 1f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7);
+        // Requiem: a dozing guard who plays the violin with her eyes shut. Her Doze drawing already shows the notes, so no Zzz.
+        CreateDozingGuard("Requiem_6", enemies, new Vector2(126f, 1f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7,
+            Art("RequiemDoze"), Art("RequiemStand"), showZzz: false);
         Label("Sign_6B", level, new Vector2(123f, 6f), "Dozing guard: pass while it sleeps.\nRed ! = it wakes up in a second.");
 
         // ===== 7. Exit (both characters) =====
