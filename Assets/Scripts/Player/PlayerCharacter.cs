@@ -205,9 +205,12 @@ public class PlayerCharacter : MonoBehaviour
         if (ability != null) ability.Trigger();
     }
 
+    /// <summary>[C]: place a carried suitcase here, or pick up the one this character stands in (both characters can).</summary>
+    public bool UseSuitcase() => Teleportation_Manager.Active != null && Teleportation_Manager.Active.UseSuitcase(this);
+
     /// <summary>
-    /// [E]: the ability gets first say (e.g. Pricilla standing in a portal teleports instead of opening a door),
-    /// otherwise the closest Interactable in range is used.
+    /// [E]: the closest Interactable in range (doors, consoles). An ability may still claim [E] first by overriding
+    /// CharacterAbility.Interact; none does now (Pricilla teleports with [F]).
     /// </summary>
     public bool Interact()
     {

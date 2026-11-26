@@ -37,7 +37,7 @@ public static partial class TestSceneBuilder
         Solid("Ground_A", level, new Vector2(-2f, -1f), new Vector2(24f, 2f), ground);
         Solid("Wall_Left", level, new Vector2(-12.5f, 6f), new Vector2(1f, 16f), wall);
         Label("Sign_Start", level, new Vector2(-6f, 4.5f),
-            "Stay out of the vision cones!\nCover blocks sight. Both characters can be spotted.\nTetra F = stop time (enemies blind & frozen)\nPricilla F = portal, E = teleport");
+            "Stay out of the vision cones!\nCover blocks sight. Both characters can be spotted.\nTetra F = stop time (enemies blind & frozen)\nC = put down / pick up a suitcase, Pricilla F in one = teleport");
 
         // ===== B: Guard patrol under platforms =====
         Solid("Ground_B", level, new Vector2(18f, -1f), new Vector2(16f, 2f), ground);

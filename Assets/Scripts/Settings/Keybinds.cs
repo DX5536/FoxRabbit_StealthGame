@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public enum GameAction { MoveLeft, MoveRight, Jump, Sprint, SwitchCharacter, Ability, Interact, ShowCircuit }
+public enum GameAction { MoveLeft, MoveRight, Jump, Sprint, SwitchCharacter, Ability, Interact, ShowCircuit, Suitcase }
 
 /// <summary>
 /// Rebindable keyboard keys, saved in PlayerPrefs (works in WebGL: stored in the browser).
@@ -17,11 +17,15 @@ public static class Keybinds
         { GameAction.MoveRight, Key.D },
         { GameAction.Jump, Key.Space },
         { GameAction.Sprint, Key.LeftShift },
-        { GameAction.SwitchCharacter, Key.Q },
+        { GameAction.SwitchCharacter, Key.Tab },
         { GameAction.Ability, Key.F },
         { GameAction.Interact, Key.E },
         { GameAction.ShowCircuit, Key.LeftShift }, // shares Shift with sprint on purpose (holding it while moving is fine)
+        { GameAction.Suitcase, Key.C },             // place / pick up one of Pricilla's suitcases (both characters)
     };
+
+    /// <summary>Bump when the default layout changes: saved keys from an older layout are reset once.</summary>
+    const int LayoutVersion = 2;
 
     static Dictionary<GameAction, Key> current;
 
@@ -65,6 +69,13 @@ public static class Keybinds
     {
         if (current != null) return;
         current = new Dictionary<GameAction, Key>();
+        if (PlayerPrefs.GetInt("key_layout", 1) < LayoutVersion)
+        {
+            // Old layout (Q switch, no suitcase key): start fresh with the new defaults.
+            PlayerPrefs.SetInt("key_layout", LayoutVersion);
+            ResetAll();
+            return;
+        }
         foreach (var pair in Defaults)
             current[pair.Key] = (Key)PlayerPrefs.GetInt("key_" + pair.Key, (int)pair.Value);
     }

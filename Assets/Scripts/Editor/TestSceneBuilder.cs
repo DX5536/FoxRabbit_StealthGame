@@ -220,7 +220,7 @@ public static partial class TestSceneBuilder
         // Signs
         Label("Sign_Jump", level, new Vector2(5f, 6f), "Jump: Space / W");
         Label("Sign_Sprint", level, new Vector2(21f, 3f), "Sprint: Shift\nto clear the gap");
-        Label("Sign_Portal", level, new Vector2(38f, 7.5f), "Pricilla: F = place portal\nE = teleport, F in portal = pick up");
+        Label("Sign_Portal", level, new Vector2(38f, 7.5f), "C = put down / pick up a suitcase (Tetra can carry one too)\nPricilla: F in a suitcase = teleport to the other");
         Label("Sign_TimeStop", level, new Vector2(54f, 8f), "Tetra: F = stop time\n(crushers freeze)");
     }
 
@@ -339,8 +339,8 @@ public static partial class TestSceneBuilder
         var portal = go.AddComponent<Portal>();
         portal.exitOffset = Vector2.zero;
 
-        portal.teleportPrompt = PromptText("Prompt_E", go.transform, new Vector2(-0.35f, top + 0.4f), "[E]");
-        portal.recallPrompt = PromptText("Prompt_F", go.transform, new Vector2(0.35f, top + 0.4f), "[F]");
+        portal.teleportPrompt = PromptText("Prompt_Teleport", go.transform, new Vector2(-0.35f, top + 0.4f), "[F]");
+        portal.recallPrompt = PromptText("Prompt_PickUp", go.transform, new Vector2(0.35f, top + 0.4f), "[C]");
 
         string path = $"{AssetFolder}/{name}.prefab";
         var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
@@ -397,7 +397,7 @@ public static partial class TestSceneBuilder
         var help = new GameObject("Controls");
         help.transform.SetParent(canvasGo.transform, false);
         var text = help.AddComponent<TextMeshProUGUI>();
-        text.text = "<b>Controls</b>\nA/D move   Space jump   Shift sprint\nQ switch   F ability   E interact";
+        text.text = "<b>Controls</b>\nA/D move   Space jump   Shift sprint\nTab switch   F ability   E interact   C suitcase";
         text.fontSize = 28;
         text.color = new Color(1, 1, 1, 0.85f);
         var rt = text.rectTransform;

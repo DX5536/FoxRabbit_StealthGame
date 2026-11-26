@@ -85,10 +85,10 @@ public static partial class TestSceneBuilder
         Set(levelGoal, "message", "Both made it out!");
 
         // Signs
-        Label("Sign_A", level, new Vector2(-7f, 5.5f), "Tetra: Console B opens Pricilla's timed door.\nHold [Shift] to see the circuit.\n[Q] switch character");
+        Label("Sign_A", level, new Vector2(-7f, 5.5f), "Tetra: Console B opens Pricilla's timed door.\nHold [Shift] to see the circuit.\n[Tab] switch character");
         Label("Sign_Corridor", level, new Vector2(11f, 5.5f), "Closed doors block vision.\nOpen it when the guard looks away.");
         Label("Sign_C", level, new Vector2(28f, 5.5f), "EXIT - bring both");
-        Label("Sign_D", level, new Vector2(44f, 5.5f), "Pricilla: Console A opens Door A.\nPortal next to a door? [E] teleports first.\nTimed door: Tetra's time stop pauses the countdown.");
+        Label("Sign_D", level, new Vector2(44f, 5.5f), "Pricilla: Console A opens Door A.\nSuitcases never land on a door or console:\nthey go to the side you face.\nTimed door: Tetra's time stop pauses the countdown.");
     }
 
     static void AddDoorExtras(Context ctx)

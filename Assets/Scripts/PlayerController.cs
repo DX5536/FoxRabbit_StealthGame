@@ -131,6 +131,8 @@ public class PlayerController : MonoBehaviour
             active.UseAbility();
         else if ((kb != null && kb[Keybinds.Get(GameAction.Interact)].wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame))
             active.Interact();
+        else if ((kb != null && kb[Keybinds.Get(GameAction.Suitcase)].wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame))
+            active.UseSuitcase();
     }
 
     #region Public API

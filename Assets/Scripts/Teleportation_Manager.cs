@@ -3,68 +3,90 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// Pricilla's ability.
-///   [F] places portal_0, then portal_1. After that each press moves the OLDEST portal to her position
-///       (0, 1, 0, 1 ...). No cooldown - she is only limited by her two portals.
-///   [F] while standing in one of her portals picks it back up (bar refills) so she can place it elsewhere.
-///   [E] while standing in a portal (and both exist) teleports her to the other portal.
-/// The two charge bars next to her show which portal is placed and which one goes down next.
+/// Pricilla's two suitcases (portals).
+///   [C] (any character): standing in a placed suitcase picks it up; otherwise puts down a carried suitcase at the feet.
+///       Pricilla carries up to two, every other character up to Max Carried By Others (Tetra: one). So during Tetra's
+///       time stop, Tetra can fetch a suitcase and drop it where Pricilla needs it.
+///   [F] (Pricilla): standing in one suitcase while the other is placed teleports her to it. Only Pricilla teleports.
+/// Placement never overlaps a door or console sprite: it is pushed out to the side the character faces
+/// (an open door is background and doesn't count). Placement into a wall is refused.
+/// The two charge bars next to Pricilla light up for the suitcases she is carrying.
 /// Assign this component to Pricilla's PlayerCharacter.ability.
 /// </summary>
 public class Teleportation_Manager : CharacterAbility
 {
-    [Header("Portals")]
-    [Tooltip("Portal prefabs. Element 0 = portal_0, element 1 = portal_1. If only one is set it is used for both.")]
+    /// <summary>The suitcase owner in this scene (characters press [C] through this).</summary>
+    public static Teleportation_Manager Active { get; private set; }
+
+    [Header("Suitcases")]
+    [Tooltip("Suitcase prefabs. Element 0 = suitcase_0, element 1 = suitcase_1. If only one is set it is used for both.")]
     [SerializeField] GameObject[] portalPrefabs = new GameObject[2];
-    [Tooltip("Offset from Pricilla's feet where the portal is placed.")]
+    [Tooltip("Offset from the feet where a suitcase is placed (its pivot).")]
     [SerializeField] Vector2 placeOffset = new Vector2(0f, 0.5f);
-    [Tooltip("Only allow placing portals while standing on the ground.")]
+    [Tooltip("Only allow putting a suitcase down while standing on the ground.")]
     [SerializeField] bool requireGrounded = false;
-    [Tooltip("Optional parent for spawned portals (keeps the hierarchy clean). Empty = scene root.")]
+    [Tooltip("How many suitcases a character other than Pricilla can carry at once.")]
+    [Min(0)] [SerializeField] int maxCarriedByOthers = 1;
+    [Tooltip("Suitcase footprint used to keep it clear of doors, consoles and walls (width, height, from the feet).")]
+    [SerializeField] Vector2 suitcaseSize = new Vector2(1.3f, 1.4f);
+    [Tooltip("Optional parent for spawned suitcases (keeps the hierarchy clean). Empty = scene root.")]
     [SerializeField] Transform portalParent;
 
     [Header("Teleport")]
-    [Tooltip("Time between pressing E and arriving (room for a vanish animation). 0 = instant.")]
+    [Tooltip("Time between pressing F and arriving (room for a vanish animation). 0 = instant.")]
     [SerializeField] float teleportDelay = 0.15f;
     [Tooltip("Built-in shrink/grow effect on Pricilla while teleporting.")]
     [SerializeField] bool builtInTeleportEffect = true;
-    [Tooltip("Ignore E for this long after arriving so she doesn't bounce straight back.")]
+    [Tooltip("Ignore F for this long after arriving so she doesn't bounce straight back.")]
     [SerializeField] float teleportCooldown = 0.25f;
 
     [Header("Charge Bars (2 bars next to Pricilla)")]
-    [Tooltip("Element 0 = bar for portal_0, element 1 = bar for portal_1.")]
+    [Tooltip("Element 0 = bar for suitcase_0, element 1 = bar for suitcase_1. Lit = Pricilla carries it, faded = placed, pulsing = another character carries it.")]
     [SerializeField] SpriteRenderer[] chargeBars = new SpriteRenderer[2];
     [SerializeField] Color barAvailableColor = Color.white;
     [SerializeField] Color barUsedColor = new Color(1f, 1f, 1f, 0.25f);
-    [Tooltip("When both portals are down, the bar of the portal that moves next pulses.")]
-    [SerializeField] bool pulseNextBar = true;
+    [SerializeField] Color barWithOtherColor = new Color(1f, 1f, 1f, 0.6f);
 
-    [Header("Teleport Events")]
-    public UnityEvent<int> onPortalPlaced;      // index placed (0 or 1)
-    public UnityEvent<int> onPortalMoved;       // index moved to a new location (oldest one)
-    public UnityEvent<int> onPortalRecalled;    // index picked back up with [F] while standing in it
+    [Header("Carry Icon (other characters)")]
+    [Tooltip("A small copy of the suitcase shown on a character who carries one (Pricilla shows it on her bars instead).")]
+    [SerializeField] float carryIconHeight = 0.55f;
+    [SerializeField] Vector2 carryIconOffset = new Vector2(-0.45f, 0.15f);
+
+    [Header("Suitcase Events")]
+    public UnityEvent<int> onPortalPlaced;      // index put down
+    public UnityEvent<int> onPortalRecalled;    // index picked up (by anyone)
     public UnityEvent onTeleportStart;
     public UnityEvent onTeleported;
-    [Tooltip("Pressed E inside a portal but the other portal does not exist yet.")]
+    [Tooltip("Pressed F inside a suitcase but the other suitcase is not placed.")]
     public UnityEvent onTeleportFailed;
+    [Tooltip("Pressed C but nothing could be placed / picked up (hands full, no suitcase, blocked by a wall).")]
+    public UnityEvent onSuitcaseDenied;
 
     public bool IsTeleporting { get; private set; }
+    /// <summary>The placed suitcase Pricilla stands in, or null.</summary>
     public Portal CurrentPortal { get; private set; }
-    public int NextPortalIndex => nextIndex;
-    /// <summary>The portal at this index, or null if it is not placed.</summary>
+    /// <summary>The suitcase at this index, or null if it is not placed.</summary>
     public Portal GetPortal(int index) => IsPlaced(index) ? portals[index] : null;
     public bool IsPlaced(int index) => portals[index] != null && portals[index].gameObject.activeSelf;
+    /// <summary>Who carries this suitcase (null while it is placed).</summary>
+    public PlayerCharacter CarriedBy(int index) => carriers[index];
 
     readonly Portal[] portals = new Portal[2];
+    readonly PlayerCharacter[] carriers = new PlayerCharacter[2];
+    readonly PlayerCharacter[] placedBy = new PlayerCharacter[2]; // can't pick up again before stepping out once
+    readonly GameObject[] carryIcons = new GameObject[2];
     readonly Tween[] barTweens = new Tween[2];
     readonly Vector3[] barBaseScales = { Vector3.one, Vector3.one };
+    readonly Collider2D[] overlap = new Collider2D[8];
     int nextIndex;
-    Portal recallLock;
     float lastTeleportTime = -99f;
     Sequence teleportSequence;
 
+    void Awake() => Active = this;
+
     void Start()
     {
+        for (int i = 0; i < 2; i++) carriers[i] = Character; // Pricilla starts with both
         for (int i = 0; i < 2 && chargeBars != null && i < chargeBars.Length; i++)
             if (chargeBars[i] != null) barBaseScales[i] = chargeBars[i].transform.localScale;
         RefreshBars(true);
@@ -72,92 +94,26 @@ public class Teleportation_Manager : CharacterAbility
 
     void OnDestroy()
     {
+        if (Active == this) Active = null;
         teleportSequence?.Kill();
         foreach (var t in barTweens) t?.Kill();
     }
 
-    public override bool CanActivate()
-    {
-        if (!base.CanActivate() || Character == null || IsTeleporting) return false;
-        if (requireGrounded && !Character.IsGrounded) return false;
-        return true;
-    }
+    #region [F] teleport (Pricilla)
+
+    public override bool CanActivate() => base.CanActivate() && Character != null && !IsTeleporting;
 
     protected override bool Activate()
     {
-        // Standing in one of her portals: pick it back up (not the one she just placed under her feet).
-        if (CurrentPortal != null && CurrentPortal != recallLock && IsPlaced(CurrentPortal.Index))
-        {
-            Recall(CurrentPortal.Index);
-            return true;
-        }
-
-        int index = nextIndex;
-        Vector2 pos = Character.FeetPosition + placeOffset;
-
-        bool moved = IsPlaced(index);
-        if (portals[index] == null)
-        {
-            GameObject prefab = GetPrefab(index);
-            if (prefab == null)
-            {
-                Debug.LogWarning("[Teleportation_Manager] No portal prefab assigned.", this);
-                return false;
-            }
-
-            GameObject go = Instantiate(prefab, pos, Quaternion.identity, portalParent);
-            go.name = $"Portal_{index}";
-            var portal = go.GetComponent<Portal>();
-            if (portal == null) portal = go.AddComponent<Portal>();
-            portal.Init(this, index);
-            portals[index] = portal;
-        }
-        else
-        {
-            if (CurrentPortal == portals[index]) NotifyExit(portals[index]);
-            portals[index].transform.position = pos;
-            portals[index].gameObject.SetActive(true); // reuse a recalled portal
-        }
-
-        portals[index].OnPlaced();
-        recallLock = portals[index]; // can't be picked up until she has stepped out of it once
-        nextIndex = 1 - index; // alternate 0, 1, 0, 1...
-
-        if (moved) onPortalMoved?.Invoke(index);
-        else onPortalPlaced?.Invoke(index);
-
-        RefreshBars(false);
-        return true;
-    }
-
-    /// <summary>Remove a placed portal and give the charge back. The next [F] places this portal again.</summary>
-    public void Recall(int index)
-    {
-        if (!IsPlaced(index)) return;
-        Portal portal = portals[index];
-        if (CurrentPortal == portal) NotifyExit(portal);
-        portal.SetPrompts(false, false);
-        portal.gameObject.SetActive(false);
-        nextIndex = index;
-        onPortalRecalled?.Invoke(index);
-        UpdatePrompts();
-        RefreshBars(false);
-    }
-
-    public override bool Interact()
-    {
-        if (Character == null || IsTeleporting || CurrentPortal == null) return false;
+        if (CurrentPortal == null) return false;
         if (Time.time - lastTeleportTime < teleportCooldown) return false;
-
-        Portal from = CurrentPortal;
-        Portal to = GetPortal(1 - from.Index);
+        Portal to = GetPortal(1 - CurrentPortal.Index);
         if (to == null)
         {
             onTeleportFailed?.Invoke();
             return false;
         }
-
-        StartTeleport(from, to);
+        StartTeleport(CurrentPortal, to);
         return true;
     }
 
@@ -207,33 +163,186 @@ public class Teleportation_Manager : CharacterAbility
         onTeleported?.Invoke();
     }
 
+    #endregion
+
+    #region [C] place / pick up (any character)
+
+    /// <summary>Pick up the suitcase this character stands in, or put down one it carries. False = nothing happened.</summary>
+    public bool UseSuitcase(PlayerCharacter who)
+    {
+        bool done = who != null && !(IsTeleporting && who == Character) && (TryPickUp(who) || TryPlace(who));
+        if (!done) onSuitcaseDenied?.Invoke();
+        return done;
+    }
+
+    int CarriedCount(PlayerCharacter who) => (carriers[0] == who ? 1 : 0) + (carriers[1] == who ? 1 : 0);
+    bool CanCarryMore(PlayerCharacter who) => CarriedCount(who) < (who == Character ? 2 : maxCarriedByOthers);
+
+    bool TryPickUp(PlayerCharacter who)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (!IsPlaced(i) || !portals[i].Contains(who) || placedBy[i] == who) continue;
+            if (!CanCarryMore(who)) return false; // standing in one with full hands: don't drop another on top of it
+            Portal portal = portals[i];
+            if (CurrentPortal == portal) CurrentPortal = null;
+            portal.SetPrompts(false, false);
+            portal.gameObject.SetActive(false);
+            carriers[i] = who;
+            placedBy[i] = null;
+            if (who == Character) nextIndex = i; // she puts this one down next
+            else ShowCarryIcon(i, who);
+            onPortalRecalled?.Invoke(i);
+            UpdatePrompts();
+            RefreshBars(false);
+            return true;
+        }
+        return false;
+    }
+
+    bool TryPlace(PlayerCharacter who)
+    {
+        int index = carriers[nextIndex] == who ? nextIndex : carriers[1 - nextIndex] == who ? 1 - nextIndex : -1;
+        if (index < 0) return false;
+        if (requireGrounded && !who.IsGrounded) return false;
+        if (!TryGetPlacement(who, out Vector2 pos)) return false;
+
+        if (portals[index] == null)
+        {
+            GameObject prefab = GetPrefab(index);
+            if (prefab == null)
+            {
+                Debug.LogWarning("[Teleportation_Manager] No suitcase prefab assigned.", this);
+                return false;
+            }
+            GameObject go = Instantiate(prefab, pos, Quaternion.identity, portalParent);
+            go.name = $"Suitcase_{index}";
+            var portal = go.GetComponent<Portal>();
+            if (portal == null) portal = go.AddComponent<Portal>();
+            portal.Init(this, index);
+            portals[index] = portal;
+        }
+        else
+        {
+            portals[index].transform.position = pos;
+            portals[index].gameObject.SetActive(true);
+        }
+
+        carriers[index] = null;
+        placedBy[index] = who; // can't pick it straight back up from under the feet
+        HideCarryIcon(index);
+        portals[index].OnPlaced();
+        if (who == Character) nextIndex = 1 - index;
+        onPortalPlaced?.Invoke(index);
+        UpdatePrompts();
+        RefreshBars(false);
+        return true;
+    }
+
+    /// <summary>
+    /// At the feet, unless that overlaps a door or console sprite: then just past it on the side the character faces.
+    /// Open doors are background and don't count. False if the spot ends up inside a wall.
+    /// </summary>
+    bool TryGetPlacement(PlayerCharacter who, out Vector2 pos)
+    {
+        Vector2 feet = who.FeetPosition;
+        pos = feet + placeOffset;
+        float half = suitcaseSize.x * 0.5f;
+        var interactables = FindObjectsByType<Interactable>(FindObjectsSortMode.None);
+
+        for (int pass = 0; pass < 4; pass++) // a few passes in case pushing out of one lands on the next
+        {
+            bool moved = false;
+            foreach (var it in interactables)
+            {
+                if (it is DoorBase door && door.IsOpen) continue;
+                if (!SpriteBounds(it, out Bounds b)) continue;
+                if (b.max.y <= feet.y || b.min.y >= feet.y + suitcaseSize.y) continue;      // not at suitcase height (e.g. its popup)
+                if (pos.x + half <= b.min.x || pos.x - half >= b.max.x) continue;          // no overlap
+                pos.x = who.Facing >= 0 ? b.max.x + half + 0.05f : b.min.x - half - 0.05f;
+                moved = true;
+            }
+            if (!moved) break;
+        }
+
+        // Refuse a spot inside a wall (solid colliders other than characters).
+        var filter = ContactFilter2D.noFilter;
+        filter.useTriggers = false;
+        Vector2 center = new Vector2(pos.x, feet.y + suitcaseSize.y * 0.5f + 0.05f);
+        int n = Physics2D.OverlapBox(center, suitcaseSize * 0.85f, 0f, filter, overlap);
+        for (int i = 0; i < n; i++)
+            if (PlayerCharacter.From(overlap[i]) == null) return false;
+        return true;
+    }
+
+    static bool SpriteBounds(Interactable it, out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+        foreach (var sr in it.GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!sr.enabled || sr.sprite == null) continue;
+            if (!any) { bounds = sr.bounds; any = true; }
+            else bounds.Encapsulate(sr.bounds);
+        }
+        return any;
+    }
+
+    void ShowCarryIcon(int index, PlayerCharacter who)
+    {
+        HideCarryIcon(index);
+        var source = portals[index] != null ? portals[index].GetComponentInChildren<SpriteRenderer>(true) : null;
+        if (source == null || source.sprite == null) return;
+        var go = new GameObject($"CarriedSuitcase_{index}");
+        go.transform.SetParent(who.transform, false);
+        go.transform.localPosition = carryIconOffset;
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = source.sprite;
+        sr.sharedMaterial = source.sharedMaterial;
+        sr.color = source.color;
+        sr.sortingOrder = 99; // just behind the body inside the character's sorting group
+        go.transform.localScale = Vector3.one * (carryIconHeight / Mathf.Max(0.01f, source.sprite.bounds.size.y));
+        go.transform.DOPunchScale(go.transform.localScale * 0.3f, 0.25f, 6, 0.5f).SetLink(go);
+        carryIcons[index] = go;
+    }
+
+    void HideCarryIcon(int index)
+    {
+        if (carryIcons[index] != null) Destroy(carryIcons[index]);
+        carryIcons[index] = null;
+    }
+
+    #endregion
+
     #region Called by Portal
 
-    public void NotifyEnter(Portal portal)
+    public void NotifyEnter(Portal portal, PlayerCharacter who)
     {
-        CurrentPortal = portal;
+        if (who == Character) CurrentPortal = portal;
         UpdatePrompts();
     }
 
-    public void NotifyExit(Portal portal)
+    public void NotifyExit(Portal portal, PlayerCharacter who)
     {
-        if (CurrentPortal == portal) CurrentPortal = null;
-        if (recallLock == portal && portal.gameObject.activeSelf) recallLock = null;
-        portal.SetPrompts(false, false);
+        if (who == Character && CurrentPortal == portal) CurrentPortal = null;
+        if (placedBy[portal.Index] == who) placedBy[portal.Index] = null; // stepped out once: may pick it up now
         UpdatePrompts();
     }
 
     #endregion
 
-    protected override void OnSelectedChanged(bool selected) => UpdatePrompts();
+    protected override void OnSelectedChanged(bool selected) => UpdatePrompts(); // fires on every switch (2 characters)
 
     void UpdatePrompts()
     {
+        PlayerCharacter selected = PlayerController.Instance != null ? PlayerController.Instance.ActiveCharacter : null;
         for (int i = 0; i < 2; i++)
         {
             if (!IsPlaced(i)) continue;
-            bool inside = IsSelected && portals[i] == CurrentPortal;
-            portals[i].SetPrompts(inside && IsPlaced(1 - i), inside && portals[i] != recallLock);
+            bool inside = selected != null && portals[i].Contains(selected);
+            bool teleport = inside && selected == Character && IsPlaced(1 - i);
+            bool pickUp = inside && placedBy[i] != selected && CanCarryMore(selected);
+            portals[i].SetPrompts(teleport, pickUp);
         }
     }
 
@@ -248,8 +357,6 @@ public class Teleportation_Manager : CharacterAbility
     void RefreshBars(bool instant)
     {
         if (chargeBars == null) return;
-        bool bothPlaced = IsPlaced(0) && IsPlaced(1);
-
         for (int i = 0; i < chargeBars.Length && i < 2; i++)
         {
             SpriteRenderer bar = chargeBars[i];
@@ -257,28 +364,20 @@ public class Teleportation_Manager : CharacterAbility
 
             barTweens[i]?.Kill();
             bar.transform.localScale = barBaseScales[i];
-            Color target = IsPlaced(i) ? barUsedColor : barAvailableColor;
+            bool withOther = carriers[i] != null && carriers[i] != Character;
+            Color target = carriers[i] == Character ? barAvailableColor : withOther ? barWithOtherColor : barUsedColor;
 
-            if (instant)
+            if (instant) bar.color = target;
+            else if (withOther)
             {
-                bar.color = target;
-                continue;
-            }
-
-            if (bothPlaced && pulseNextBar && i == nextIndex)
-            {
-                // Next portal to be moved: gently pulse between used and available.
+                // Away with Tetra: gently pulse so Pricilla's player knows it isn't lost, just carried.
                 bar.color = barUsedColor;
-                barTweens[i] = bar.DOColor(Color.Lerp(barUsedColor, barAvailableColor, 0.7f), 0.6f)
-                    .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(bar.gameObject);
+                barTweens[i] = bar.DOColor(target, 0.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(bar.gameObject);
             }
-            else
-            {
-                barTweens[i] = DOTween.Sequence()
-                    .Append(bar.DOColor(target, 0.15f))
-                    .Join(bar.transform.DOPunchScale(barBaseScales[i] * 0.25f, 0.25f, 6, 0.5f))
-                    .SetLink(bar.gameObject);
-            }
+            else barTweens[i] = DOTween.Sequence()
+                .Append(bar.DOColor(target, 0.15f))
+                .Join(bar.transform.DOPunchScale(barBaseScales[i] * 0.25f, 0.25f, 6, 0.5f))
+                .SetLink(bar.gameObject);
         }
     }
 }

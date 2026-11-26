@@ -1,16 +1,18 @@
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// A placed portal. Added automatically to the portal prefab instance by Teleportation_Manager if missing.
-/// Only the owner's character is detected, so only Pricilla can use her portals.
+/// A placed suitcase (portal). Added automatically to the prefab instance by Teleportation_Manager if missing.
+/// Every character standing in it is tracked: anyone can pick it up with [C], only Pricilla (the owner) teleports with [F].
 /// </summary>
 [DisallowMultipleComponent]
 public class Portal : MonoBehaviour
 {
-    [Tooltip("Optional [E] teleport icon. Shown while the owner stands in this portal and the other portal exists.")]
+    [Tooltip("Optional teleport icon. Shown while Pricilla stands in this suitcase and the other one is placed. Its text becomes [Ability key].")]
     public GameObject teleportPrompt;
-    [Tooltip("Optional [F] pick-up icon. Shown while the owner stands in this portal.")]
+    [Tooltip("Optional pick-up icon. Shown while the selected character stands in it and has a free hand. Its text becomes [Suitcase key].")]
     public GameObject recallPrompt;
     [Tooltip("Where the character appears when arriving at this portal, relative to the portal.")]
     public Vector2 exitOffset = Vector2.zero;
@@ -26,6 +28,11 @@ public class Portal : MonoBehaviour
     public Teleportation_Manager Owner { get; private set; }
     public bool OwnerInside { get; private set; }
     public Vector2 ExitPoint => (Vector2)transform.position + exitOffset;
+
+    readonly HashSet<PlayerCharacter> inside = new HashSet<PlayerCharacter>();
+
+    /// <summary>Is this character standing in the suitcase?</summary>
+    public bool Contains(PlayerCharacter character) => character != null && inside.Contains(character);
 
     public void Init(Teleportation_Manager owner, int index)
     {
@@ -52,45 +59,57 @@ public class Portal : MonoBehaviour
         col.isTrigger = true;
     }
 
-    /// <summary>Called when the portal is (re)placed somewhere new.</summary>
+    /// <summary>Called when the suitcase is (re)placed somewhere new.</summary>
     public void OnPlaced()
     {
         OwnerInside = false;
+        inside.Clear();
         SetPrompts(false, false);
         onPlaced?.Invoke();
-        Physics2D.SyncTransforms();
+        Physics2D.SyncTransforms(); // trigger enters for whoever stands here arrive next physics step
     }
 
-    public void SetPrompts(bool showTeleport, bool showRecall)
+    public void SetPrompts(bool showTeleport, bool showPickUp)
     {
-        if (teleportPrompt != null) teleportPrompt.SetActive(showTeleport);
-        if (recallPrompt != null) recallPrompt.SetActive(showRecall);
+        SetPrompt(teleportPrompt, showTeleport, GameAction.Ability);
+        SetPrompt(recallPrompt, showPickUp, GameAction.Suitcase);
+    }
+
+    static void SetPrompt(GameObject prompt, bool show, GameAction key)
+    {
+        if (prompt == null) return;
+        prompt.SetActive(show);
+        if (show && prompt.TryGetComponent(out TMP_Text text)) text.text = $"[{Keybinds.Label(key)}]"; // follows rebinding
     }
 
     void OnDisable()
     {
-        // Disabled portals get no exit callback, so reset here (recalled portals are disabled).
+        // Disabled suitcases get no exit callbacks, so reset here (picked-up suitcases are disabled).
         OwnerInside = false;
-    }
-
-    bool IsOwner(Collider2D other)
-    {
-        return Owner != null && Owner.Character != null && PlayerCharacter.From(other) == Owner.Character;
+        inside.Clear();
     }
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (!IsOwner(other) || OwnerInside) return;
-        OwnerInside = true;
-        Owner.NotifyEnter(this);
-        onOwnerEnter?.Invoke();
+        var who = PlayerCharacter.From(other);
+        if (who == null || Owner == null || !inside.Add(who)) return;
+        Owner.NotifyEnter(this, who);
+        if (who == Owner.Character)
+        {
+            OwnerInside = true;
+            onOwnerEnter?.Invoke();
+        }
     }
 
     void OnTriggerExit2D(Collider2D other)
     {
-        if (!IsOwner(other) || !OwnerInside) return;
-        OwnerInside = false;
-        Owner.NotifyExit(this);
-        onOwnerExit?.Invoke();
+        var who = PlayerCharacter.From(other);
+        if (who == null || Owner == null || !inside.Remove(who)) return;
+        Owner.NotifyExit(this, who);
+        if (who == Owner.Character)
+        {
+            OwnerInside = false;
+            onOwnerExit?.Invoke();
+        }
     }
 }

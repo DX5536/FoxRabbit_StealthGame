@@ -46,7 +46,7 @@ public static partial class TestSceneBuilder
         // ===== 0. Start =====
         Solid("Ground_Start", level, new Vector2(-3f, -1f), new Vector2(18f, 2f), ground);
         Label("Sign_Start", level, new Vector2(-6f, 5f),
-            "FULL TEST\nQ switch  F ability  E interact  Shift sprint / circuit\nCheckpoints save your progress for [R] restart");
+            "FULL TEST\nTab switch  F ability  E interact  C suitcase  Shift sprint / circuit\nCheckpoints save your progress for [R] restart");
 
         // ===== 1. Guard under platforms (x 6-26) =====
         Solid("Ground_1", level, new Vector2(16f, -1f), new Vector2(20f, 2f), ground);
