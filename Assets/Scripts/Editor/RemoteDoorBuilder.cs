@@ -73,7 +73,8 @@ public static partial class TestSceneBuilder
         Sprite art = Art($"DoorTerminal_TimeGated_{index}");
         color = art != null ? DominantColor(art) : new Color(1f, 0.55f, 0.15f);
         var console = CreateConsoleRoot(name, displayName, parent, pos, color, doors);
-        if (art != null) Set(console, "icon", AddStaticArt(console.transform, art, 0.65f, 0f, 4)); // half size, standing on the floor
+        // Transform scale 0.5 (the 500 px drawing is 2.5 units), feet of the drawing on the floor.
+        if (art != null) Set(console, "icon", AddStaticArt(console.transform, art, OpaqueRect(art).height * art.bounds.size.y * 0.5f, 0f, 4));
         return console;
     }
 

@@ -48,9 +48,12 @@ public static partial class TestSceneBuilder
         Solid("Ground_A", level, new Vector2(4f, -1f), new Vector2(10f, 2f), unused, true);           // x -1 to 9
         Solid("Pit_Floor", level, new Vector2(10.25f, -2.6f), new Vector2(2.5f, 2f), unused, true);   // pit x 9-11.5, floor -1.6
         Solid("Ground_B", level, new Vector2(65.25f, -1f), new Vector2(107.5f, 2f), unused, true);    // x 11.5 to 119
+        FloorSurface(level, -0.5f, 9f, 0f);
+        FloorSurface(level, 11.5f, 118.5f, 0f);
 
         // ===== Stage 1: two lanes, meet at Checkpoint 1 =====
         Solid("Floor_Upper", level, new Vector2(12.25f, 4.75f), new Vector2(26.5f, 0.5f), unused, true); // x -1 to 25.5, top 5
+        FloorSurface(level, -0.5f, 25.5f, 5f);
 
         // Lower lane (Tetra): box, pit, switch for Pricilla's door, normal door, remote door opened by Pricilla.
         Label("Sign_Tetra", level, new Vector2(4f, 3.3f), "TETRA\nA/D move   Space jump   Tab switch to Pricilla");
@@ -103,6 +106,8 @@ public static partial class TestSceneBuilder
         Solid("Stair_3D", level, new Vector2(89.75f, 2.95f), new Vector2(2.5f, 0.5f), step);          // x 88.5-91, top 3.2
         Solid("Shelf_3", level, new Vector2(94.75f, 4.55f), new Vector2(6.5f, 0.5f), step);           // x 91.5-98, top 4.8
         Solid("Vault", level, new Vector2(108.25f, 6.35f), new Vector2(20.5f, 0.5f), step);           // x 98-118.5, top 6.6
+        FloorSurface(level, 91.5f, 98f, 4.8f);  // shelf
+        FloorSurface(level, 98f, 118.5f, 6.6f); // vault
         var corridor = CreateRemoteDoor("TimedDoor_3", "Pink Door", doors, new Vector2(93.5f, 4.8f),
             SecurityDoor_Manager.DoorType.Timed, corridorProfile, TerminalTint(2));
         CreateTerminal("Terminal_3", "Pink Terminal", doors, new Vector2(83f, 0f), 2, out _, corridor);
@@ -138,6 +143,34 @@ public static partial class TestSceneBuilder
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
         new GameObject("CircuitView_Manager").AddComponent<CircuitView_Manager>();
         AddGameSystems(ctx); // SoundManager + sounds, Pause menu
+    }
+
+    /// <summary>
+    /// Visual only: the floor's top surface, a lighter strip from 0.2 below the walking line to 0.3 above it.
+    /// Things standing at topY (characters, doors, terminals) then sit ON the floor instead of on its front edge.
+    /// No collider - collisions still use the floor's real top.
+    /// </summary>
+    static void FloorSurface(Transform parent, float fromX, float toX, float topY)
+    {
+        var go = new GameObject($"FloorSurface_{fromX}_{topY}");
+        go.transform.SetParent(parent);
+        go.transform.position = new Vector2((fromX + toX) * 0.5f, topY + 0.05f);
+        go.transform.localScale = new Vector3(TileScale, TileScale, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 1; // above the floor block, below doors (4-6) and characters (90+)
+        if (whiteTile != null)
+        {
+            sr.sprite = whiteTile;
+            sr.drawMode = SpriteDrawMode.Sliced;
+            sr.size = new Vector2(toX - fromX, 0.5f) / TileScale;
+            sr.color = new Color(0.86f, 0.86f, 0.88f);
+        }
+        else
+        {
+            go.transform.localScale = new Vector3(toX - fromX, 0.5f, 1f);
+            sr.sprite = square;
+            sr.color = new Color(0.75f, 0.75f, 0.78f);
+        }
     }
 
     /// <summary>Grey wall piece from fromY to toY (e.g. above a door, so nobody jumps over it).</summary>
