@@ -32,17 +32,25 @@ public static partial class TestSceneBuilder
         catch (IOException) { }
         if (!loaded) { Object.DestroyImmediate(tex); return new Rect(0, 0, 1, 1); }
         Color32[] px = tex.GetPixels32();
-        int w = tex.width, h = tex.height, minX = w, maxX = -1, minY = h, maxY = -1;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-                if (px[y * w + x].a > 20)
+        int texW = tex.width;
+        // Only the sprite's own rectangle counts (Single = the whole texture; Multiple = its slice of the sheet).
+        // Scale it in case the importer's Max Size shrank the texture.
+        float k = sprite.texture != null && sprite.texture.width > 0 ? texW / (float)sprite.texture.width : 1f;
+        Rect r = sprite.rect;
+        int x0 = Mathf.Clamp(Mathf.RoundToInt(r.xMin * k), 0, texW), x1 = Mathf.Clamp(Mathf.RoundToInt(r.xMax * k), 0, texW);
+        int y0 = Mathf.Clamp(Mathf.RoundToInt(r.yMin * k), 0, tex.height), y1 = Mathf.Clamp(Mathf.RoundToInt(r.yMax * k), 0, tex.height);
+        int minX = x1, maxX = -1, minY = y1, maxY = -1;
+        for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++)
+                if (px[y * texW + x].a > 20)
                 {
                     if (x < minX) minX = x; if (x > maxX) maxX = x;
                     if (y < minY) minY = y; if (y > maxY) maxY = y;
                 }
         Object.DestroyImmediate(tex);
-        if (maxX < 0) return new Rect(0, 0, 1, 1);
-        return Rect.MinMaxRect(minX / (float)w, minY / (float)h, (maxX + 1) / (float)w, (maxY + 1) / (float)h);
+        if (maxX < 0 || x1 <= x0 || y1 <= y0) return new Rect(0, 0, 1, 1);
+        float w = x1 - x0, h = y1 - y0;
+        return Rect.MinMaxRect((minX - x0) / w, (minY - y0) / h, (maxX + 1 - x0) / w, (maxY + 1 - y0) / h);
     }
 
     /// <summary>A drawing that doesn't animate (switch, terminal, suitcase): same sizing as AddPaperVisual, no PaperSpriteAnimator.</summary>
@@ -74,8 +82,9 @@ public static partial class TestSceneBuilder
         Vector2 size = stand.bounds.size;
         float k = visibleHeight / Mathf.Max(0.01f, o.height * size.y);
         go.transform.localScale = new Vector3(k, k, 1f);
-        // Sprite pivot is its centre: shift so the drawing (not the empty margin) sits on the feet and the root.
-        go.transform.localPosition = new Vector3(-(o.center.x - 0.5f) * size.x * k, feetY - (o.yMin - 0.5f) * size.y * k, 0f);
+        // Shift so the drawing (not the empty margin) sits on the feet and is centred on the root - works for any sprite pivot.
+        Vector2 min = stand.bounds.min;
+        go.transform.localPosition = new Vector3(-(min.x + o.center.x * size.x) * k, feetY - (min.y + o.yMin * size.y) * k, 0f);
         visibleSize = new Vector2(o.width * size.x * k, visibleHeight);
 
         var paper = go.AddComponent<PaperSpriteAnimator>();

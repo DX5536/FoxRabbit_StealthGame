@@ -27,8 +27,8 @@ public static partial class TestSceneBuilder
     internal static Sprite square;
     internal static Sprite capsule;
     internal static Sprite greyTile, whiteTile;
-    /// <summary>9-slice tiles are drawn at this scale, so their hand-drawn border (250 px) is 0.25 units thick at any size.</summary>
-    const float TileScale = 0.1f;
+    /// <summary>9-slice tiles are drawn at this scale, so their 125 px border is 0.25 units thick at any size (blocks must be at least 0.5).</summary>
+    const float TileScale = 0.2f;
     internal static int groundLayer;
 
     internal class Context
@@ -264,8 +264,10 @@ public static partial class TestSceneBuilder
     }
 
     /// <summary>
-    /// A 9-slice tile from Assets/Art. Sliced sprites only draw correctly with Mesh Type = Full Rect
-    /// (Tight, the default, draws scattered pieces), so the import setting is fixed here if needed.
+    /// A 9-slice tile from Assets/Art, with its import settings fixed so slicing works:
+    ///   - Mesh Type Full Rect (Tight draws scattered pieces).
+    ///   - Borders must leave a middle to stretch: borders of exactly half the image (250 of 500 px) leave a zero-wide
+    ///     middle and only the four corners draw. Such borders are set to a quarter of the image instead.
     /// </summary>
     static Sprite SlicedTile(string file)
     {
@@ -274,11 +276,16 @@ public static partial class TestSceneBuilder
         {
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            if (settings.spriteMeshType != SpriteMeshType.FullRect)
+            importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+            Vector4 b = settings.spriteBorder; // x left, y bottom, z right, w top
+            bool noMiddle = b.x + b.z >= w - 1 || b.y + b.w >= h - 1;
+            if (settings.spriteMeshType != SpriteMeshType.FullRect || noMiddle)
             {
                 settings.spriteMeshType = SpriteMeshType.FullRect;
+                if (noMiddle) settings.spriteBorder = new Vector4(w * 0.25f, h * 0.25f, w * 0.25f, h * 0.25f);
                 importer.SetTextureSettings(settings);
                 importer.SaveAndReimport();
+                Debug.Log($"[TestSceneBuilder] Fixed 9-slice import of {path}: Full Rect mesh{(noMiddle ? ", borders = a quarter of the image" : "")}.");
             }
         }
         return Art(file);
