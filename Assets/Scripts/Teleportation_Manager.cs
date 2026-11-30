@@ -50,6 +50,7 @@ public class Teleportation_Manager : CharacterAbility
     [Header("Carry Icon (other characters)")]
     [Tooltip("A small copy of the suitcase shown on a character who carries one (Pricilla shows it on her bars instead).")]
     [SerializeField] float carryIconHeight = 0.55f;
+    [Tooltip("Where the carried suitcase sits: X = how far behind the back (mirrored with the facing), Y = height.")]
     [SerializeField] Vector2 carryIconOffset = new Vector2(-0.45f, 0.15f);
 
     [Header("Suitcase Events")]
@@ -78,6 +79,7 @@ public class Teleportation_Manager : CharacterAbility
     readonly Tween[] barTweens = new Tween[2];
     readonly Vector3[] barBaseScales = { Vector3.one, Vector3.one };
     readonly Collider2D[] overlap = new Collider2D[8];
+    readonly RaycastHit2D[] lineHits = new RaycastHit2D[8];
     int nextIndex;
     float lastTeleportTime = -99f;
     Sequence teleportSequence;
@@ -171,7 +173,11 @@ public class Teleportation_Manager : CharacterAbility
     public bool UseSuitcase(PlayerCharacter who)
     {
         bool done = who != null && !(IsTeleporting && who == Character) && (TryPickUp(who) || TryPlace(who));
-        if (!done) onSuitcaseDenied?.Invoke();
+        if (!done)
+        {
+            onSuitcaseDenied?.Invoke();
+            if (who != null && who.Paper != null) who.Paper.ShakeNo();
+        }
         return done;
     }
 
@@ -245,9 +251,18 @@ public class Teleportation_Manager : CharacterAbility
     /// </summary>
     bool TryGetPlacement(PlayerCharacter who, out Vector2 pos)
     {
+        // Facing side first; if that side is walled off (e.g. pushing out of a door's sprite would land behind the door),
+        // try the other side. Never place where the character couldn't walk to.
+        int facing = who.Facing >= 0 ? 1 : -1;
+        return TryPlacementToward(who, facing, out pos) || TryPlacementToward(who, -facing, out pos);
+    }
+
+    bool TryPlacementToward(PlayerCharacter who, int dir, out Vector2 pos)
+    {
         Vector2 feet = who.FeetPosition;
         pos = feet + placeOffset;
         float half = suitcaseSize.x * 0.5f;
+        float bottom = feet.y, top = feet.y + suitcaseSize.y;
         var interactables = FindObjectsByType<Interactable>(FindObjectsSortMode.None);
 
         for (int pass = 0; pass < 4; pass++) // a few passes in case pushing out of one lands on the next
@@ -256,36 +271,38 @@ public class Teleportation_Manager : CharacterAbility
             foreach (var it in interactables)
             {
                 if (it is DoorBase door && door.IsOpen) continue;
-                if (!SpriteBounds(it, out Bounds b)) continue;
-                if (b.max.y <= feet.y || b.min.y >= feet.y + suitcaseSize.y) continue;      // not at suitcase height (e.g. its popup)
-                if (pos.x + half <= b.min.x || pos.x - half >= b.max.x) continue;          // no overlap
-                pos.x = who.Facing >= 0 ? b.max.x + half + 0.05f : b.min.x - half - 0.05f;
-                moved = true;
+                // Each drawing on its own: a door's status popup floats above it and must not widen the door.
+                foreach (var sr in it.GetComponentsInChildren<SpriteRenderer>())
+                {
+                    if (!sr.enabled || sr.sprite == null) continue;
+                    Bounds b = sr.bounds;
+                    if (b.max.y <= bottom || b.min.y >= top) continue;                  // not at suitcase height
+                    if (pos.x + half <= b.min.x || pos.x - half >= b.max.x) continue;  // no overlap
+                    pos.x = dir > 0 ? b.max.x + half + 0.05f : b.min.x - half - 0.05f;
+                    moved = true;
+                }
             }
             if (!moved) break;
         }
 
-        // Refuse a spot inside a wall (solid colliders other than characters).
         var filter = ContactFilter2D.noFilter;
         filter.useTriggers = false;
-        Vector2 center = new Vector2(pos.x, feet.y + suitcaseSize.y * 0.5f + 0.05f);
-        int n = Physics2D.OverlapBox(center, suitcaseSize * 0.85f, 0f, filter, overlap);
+        float midY = feet.y + suitcaseSize.y * 0.5f + 0.05f;
+
+        // Nothing solid between the character and the spot (a closed door or wall would mean "behind it").
+        Vector2 from = new Vector2(feet.x, midY), to = new Vector2(pos.x, midY);
+        if ((to - from).sqrMagnitude > 0.0001f)
+        {
+            int hits = Physics2D.Linecast(from, to, filter, lineHits);
+            for (int i = 0; i < hits; i++)
+                if (PlayerCharacter.From(lineHits[i].collider) == null) return false;
+        }
+
+        // And not inside a wall.
+        int n = Physics2D.OverlapBox(new Vector2(pos.x, midY), suitcaseSize * 0.85f, 0f, filter, overlap);
         for (int i = 0; i < n; i++)
             if (PlayerCharacter.From(overlap[i]) == null) return false;
         return true;
-    }
-
-    static bool SpriteBounds(Interactable it, out Bounds bounds)
-    {
-        bounds = default;
-        bool any = false;
-        foreach (var sr in it.GetComponentsInChildren<SpriteRenderer>())
-        {
-            if (!sr.enabled || sr.sprite == null) continue;
-            if (!any) { bounds = sr.bounds; any = true; }
-            else bounds.Encapsulate(sr.bounds);
-        }
-        return any;
     }
 
     void ShowCarryIcon(int index, PlayerCharacter who)
@@ -313,6 +330,19 @@ public class Teleportation_Manager : CharacterAbility
     }
 
     #endregion
+
+    // Keep carried suitcases on the carrier's back: mirror with the facing (and flip the drawing with it).
+    void LateUpdate()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (carryIcons[i] == null || carriers[i] == null) continue;
+            int facing = carriers[i].Facing >= 0 ? 1 : -1;
+            carryIcons[i].transform.localPosition = new Vector3(carryIconOffset.x * facing, carryIconOffset.y, 0f);
+            var sr = carryIcons[i].GetComponent<SpriteRenderer>();
+            sr.flipX = facing < 0;
+        }
+    }
 
     #region Called by Portal
 

@@ -49,6 +49,13 @@ public class PaperSpriteAnimator : MonoBehaviour
     [Tooltip("The sheet lifts a little while it flips.")]
     [SerializeField] float flipLift = 0.06f;
 
+    [Header("Head shake (\"no\")")]
+    [SerializeField] float shakeDuration = 0.35f;
+    [Tooltip("Side-to-side distance (units).")]
+    [SerializeField] float shakeDistance = 0.08f;
+    [Tooltip("Side-to-side swings per second.")]
+    [SerializeField] float shakeRate = 16f;
+
     public int Facing { get; private set; } = 1;
     /// <summary>Force the action sprite (e.g. a dozing guard that is awake).</summary>
     public bool ForceAction { get; set; }
@@ -79,6 +86,7 @@ public class PaperSpriteAnimator : MonoBehaviour
     float squash, squashVel;   // spring: + = stretch tall, - = squash flat
     float flipT = 1f;          // 0..1 progress of the current flip
     int flipFrom = 1;
+    float shakeT = 1f;         // 0..1 progress of the head shake (1 = idle)
 
     void Awake()
     {
@@ -101,6 +109,9 @@ public class PaperSpriteAnimator : MonoBehaviour
         Facing = facing;
         flipT = instant || flipDuration <= 0f ? 1f : 0f;
     }
+
+    /// <summary>Quick side-to-side wobble, like shaking the head "no" (e.g. an action that can't be done).</summary>
+    public void ShakeNo() => shakeT = 0f;
 
     /// <summary>Kick the squash spring: positive = stretch (jump), negative = squash (landing).</summary>
     public void Impulse(float amount) => squashVel += amount * 12f;
@@ -142,6 +153,7 @@ public class PaperSpriteAnimator : MonoBehaviour
         squash += squashVel * dt;
 
         if (flipT < 1f) flipT = Mathf.Min(1f, flipT + dt / flipDuration);
+        if (shakeT < 1f) shakeT = Mathf.Min(1f, shakeT + dt / Mathf.Max(0.01f, shakeDuration));
         Apply();
     }
 
@@ -163,7 +175,8 @@ public class PaperSpriteAnimator : MonoBehaviour
         transform.localScale = new Vector3(baseScale.x * sx * side * mirror, baseScale.y * sy, baseScale.z);
         float feetFix = -halfHeight * (1f - sy); // scale around the feet, not the middle
         // Mirror the horizontal art offset with the facing so the body stays over the collider.
-        transform.localPosition = new Vector3(baseLocalPos.x * side, baseLocalPos.y + feetFix + hop + lift, baseLocalPos.z);
-        transform.localRotation = Quaternion.Euler(0f, 0f, -walkTilt * Facing * moveBlend * (0.5f + 0.5f * s));
+        float shake = shakeT < 1f ? Mathf.Sin(shakeT * shakeDuration * shakeRate * Mathf.PI * 2f) * (1f - shakeT) : 0f;
+        transform.localPosition = new Vector3(baseLocalPos.x * side + shake * shakeDistance, baseLocalPos.y + feetFix + hop + lift, baseLocalPos.z);
+        transform.localRotation = Quaternion.Euler(0f, 0f, -walkTilt * Facing * moveBlend * (0.5f + 0.5f * s) + shake * 4f);
     }
 }

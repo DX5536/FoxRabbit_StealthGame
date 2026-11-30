@@ -79,6 +79,8 @@ public class PlayerCharacter : MonoBehaviour
     /// <summary>The character that owns this collider, or null (triggers report the touching collider).</summary>
     public static PlayerCharacter From(Collider2D c) => c.attachedRigidbody != null ? c.attachedRigidbody.GetComponent<PlayerCharacter>() : null;
     public Rigidbody2D Body2D => rb;
+    /// <summary>The body's paper animation (null if the body has none).</summary>
+    public PaperSpriteAnimator Paper => paper;
     public Collider2D Collider => col;
     /// <summary>When true the character ignores movement input (e.g. while teleporting).</summary>
     public bool MovementLocked { get; set; }
