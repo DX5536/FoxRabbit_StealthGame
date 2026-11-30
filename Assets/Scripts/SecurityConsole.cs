@@ -7,6 +7,7 @@ using UnityEngine;
 /// Console that operates SecurityDoor_Manager doors with [E] (any character).
 /// Link doors by dragging them into Linked Doors, and/or by giving console and doors the same Channel Id.
 /// Circuit Color is used for the [Shift] circuit lines (CircuitView_Manager) and the console's screen.
+/// Icon: optional drawing (e.g. DoorSwitch_Normal_ON / OFF) swapped by the state of its doors: On = a linked door is open.
 /// </summary>
 public class SecurityConsole : Interactable
 {
@@ -22,6 +23,10 @@ public class SecurityConsole : Interactable
     [SerializeField] Color circuitColor = new Color(0.3f, 0.9f, 1f);
     [Tooltip("Optional screen/light sprite tinted with the circuit color.")]
     [SerializeField] SpriteRenderer screen;
+    [Tooltip("Optional switch / terminal drawing. With On + Off sprites it shows On while any linked door is open.")]
+    [SerializeField] SpriteRenderer icon;
+    [SerializeField] Sprite onSprite;
+    [SerializeField] Sprite offSprite;
     [SerializeField] float useCooldown = 0.25f;
 
     public Color CircuitColor { get => circuitColor; set { circuitColor = value; TintScreen(); } }
@@ -59,6 +64,11 @@ public class SecurityConsole : Interactable
         lastUse = Time.time;
 
         foreach (var door in GetDoors()) door.ActivateFromConsole();
+        if (icon != null)
+        {
+            icon.transform.DOKill(true);
+            icon.transform.DOPunchScale(icon.transform.localScale * 0.15f, 0.2f, 6, 0.5f).SetLink(gameObject);
+        }
 
         if (screen != null)
         {
@@ -85,6 +95,15 @@ public class SecurityConsole : Interactable
         sb.Append($"\n<size=70%>[{Keybinds.Label(GameAction.Interact)}] ").Append(anyTimed ? "Open" : "Toggle")
           .Append($"   [{Keybinds.Label(GameAction.ShowCircuit)}] show circuit</size>");
         return sb.ToString();
+    }
+
+    void LateUpdate()
+    {
+        if (icon == null || onSprite == null || offSprite == null) return;
+        bool on = false;
+        foreach (var door in GetDoors()) on |= door.IsOpen;
+        Sprite want = on ? onSprite : offSprite;
+        if (icon.sprite != want) icon.sprite = want;
     }
 
     void TintScreen()

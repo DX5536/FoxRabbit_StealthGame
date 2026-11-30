@@ -45,6 +45,15 @@ public static partial class TestSceneBuilder
         return Rect.MinMaxRect(minX / (float)w, minY / (float)h, (maxX + 1) / (float)w, (maxY + 1) / (float)h);
     }
 
+    /// <summary>A drawing that doesn't animate (switch, terminal, suitcase): same sizing as AddPaperVisual, no PaperSpriteAnimator.</summary>
+    internal static SpriteRenderer AddStaticArt(Transform root, Sprite sprite, float visibleHeight, float feetY, int sortingOrder)
+    {
+        var sr = AddPaperVisual(root, sprite, null, visibleHeight, feetY, sortingOrder, Color.white, out _);
+        Object.DestroyImmediate(sr.GetComponent<PaperSpriteAnimator>());
+        sr.gameObject.name = "Art";
+        return sr;
+    }
+
     /// <summary>
     /// Adds a "Visual" child showing the drawing at the given visible height, its feet at feetY (root-local) and centred on x = 0.
     /// Returns the sprite renderer; visibleSize = the drawing's size in units.

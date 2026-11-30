@@ -3,137 +3,125 @@ using UnityEngine;
 
 /// <summary>
 /// Tools > FoxRabbit > Build Full Test Scene
-/// Creates Assets/Scenes/FullTestLevel.unity (other test scenes are kept) with every feature so far:
-///   1. Guard under jump platforms          -> Checkpoint 1
-///   2. Swinging door + guard + hiding closet
-///   3. Timed security door (console before it, time stop pauses the countdown)
-///   4. Camera room, platform console opens a toggle security door  -> Checkpoint 2
-///   5. Sprint gap, wall climb, sentry ledge, crushers that freeze in time stop
-///   6. Standing guard under a roof (looks left / right) -> Checkpoint 3 -> dozing guard
-///   7. Exit (both characters)
-/// Layout rules: step up <= 1.9 (jump 2.6), walking gaps <= 2.5, 2.5+ headroom, sprint gap 4.5.
+/// Creates Assets/Scenes/FullTestLevel.unity: the shippable playtest level, left to right, both characters must reach the exit.
+///   Stage 1  Tutorial, no enemies. Tetra (lower floor) and Pricilla (upper floor) start apart; each lane has a normal door,
+///            a switch that opens the OTHER lane's grey remote door, and its own remote door. Switch with Tab.
+///            Both lanes end at Checkpoint 1, where the two meet.
+///   Stage 2  Helix walks a fixed route; cross on the platforms above her. Time-gated door (orange terminal). -> Checkpoint 2
+///   Stage 3  Eirene stands under a roof and looks left / right: cross on the roof. Then teamwork: a 1-second time-gated door
+///            (pink) far from its terminal - only Tetra gets through (stop time pauses the clock, or Pricilla presses for her).
+///            Pricilla hands Tetra a suitcase (C); Tetra puts it down up on the vault; Pricilla teleports up (F). -> Checkpoint 3
+///   Stage 4  Requiem dozes on the vault: pass while she sleeps, open the green time-gated door, exit.
+/// Every jump was checked against the real jump (feet rise about 2.5): steps up are 1.4 - 1.8, gaps 0.5 - 2.5;
+/// the shelf / vault can't be reached by jumping (rise 3.15+).
 /// </summary>
 public static partial class TestSceneBuilder
 {
     const string FullScenePath = "Assets/Scenes/FullTestLevel.unity";
-    const float CeilingY = 9f; // ceiling bottom = 8.75
+    const float CeilingBottom = 9.8f;
 
     [MenuItem("Tools/FoxRabbit/Build Full Test Scene")]
     public static void BuildFull()
     {
-        BuildScene(FullScenePath, BuildFullLevel, AddFullExtras, new Vector2(-9f, 1f), new Vector2(-7.5f, 1f));
+        // Tetra on the lower floor, Pricilla on the upper floor: apart at the start, together from Checkpoint 1.
+        BuildScene(FullScenePath, BuildFullLevel, AddFullExtras, new Vector2(3f, 1f), new Vector2(3f, 6f));
     }
 
     static void BuildFullLevel()
     {
         CreateProfiles();
         doorProfile = Profile<DoorProfile>("Door_Default", p => p.openTime = 5f);
+        var corridorProfile = Profile<DoorProfile>("Door_OneSecond", p => { p.openTime = 1f; p.warningTime = 0.5f; });
 
         var level = new GameObject("> Level").transform;
-        var doors = new GameObject("> Doors & Consoles").transform;
+        var doors = new GameObject("> Doors & Switches").transform;
         var enemies = new GameObject("> Enemies").transform;
         var checkpoints = new GameObject("> Checkpoints").transform;
-        Color ground = new Color(0.3f, 0.36f, 0.42f);
-        Color platform = new Color(0.45f, 0.52f, 0.58f);
-        Color wall = new Color(0.22f, 0.26f, 0.3f);
-        Color cover = new Color(0.4f, 0.33f, 0.28f);
+        Color step = new Color(0.62f, 0.72f, 0.8f);     // platforms / stairs (white tile tint)
+        Color cover = new Color(0.75f, 0.62f, 0.5f);    // boxes
+        Color unused = Color.white;                     // grey tiles ignore the tint
 
-        // Shell
-        Solid("Ceiling", level, new Vector2(61f, CeilingY), new Vector2(148f, 0.5f), wall);   // x -13 to 135
-        Solid("Wall_Left", level, new Vector2(-12.5f, 4f), new Vector2(1f, 10f), wall);
-        Solid("Wall_Right", level, new Vector2(134.5f, 4f), new Vector2(1f, 10f), wall);
+        // ===== Shell (grey tiles): floor top y = 0, ceiling bottom y = 9.8 =====
+        Solid("Ceiling", level, new Vector2(59.5f, CeilingBottom + 0.25f), new Vector2(122f, 0.5f), unused, true);
+        Solid("Wall_Left", level, new Vector2(-1f, 4.5f), new Vector2(1f, 12f), unused, true);
+        Solid("Wall_Right", level, new Vector2(119f, 4.5f), new Vector2(1f, 12f), unused, true);
+        Solid("Ground_A", level, new Vector2(4f, -1f), new Vector2(10f, 2f), unused, true);           // x -1 to 9
+        Solid("Pit_Floor", level, new Vector2(10.25f, -2.6f), new Vector2(2.5f, 2f), unused, true);   // pit x 9-11.5, floor -1.6
+        Solid("Ground_B", level, new Vector2(65.25f, -1f), new Vector2(107.5f, 2f), unused, true);    // x 11.5 to 119
 
-        // ===== 0. Start =====
-        Solid("Ground_Start", level, new Vector2(-3f, -1f), new Vector2(18f, 2f), ground);
-        Label("Sign_Start", level, new Vector2(-6f, 5f),
-            "FULL TEST\nTab switch  F ability  E interact  C suitcase  Shift sprint / circuit\nCheckpoints save your progress for [R] restart");
+        // ===== Stage 1: two lanes, meet at Checkpoint 1 =====
+        Solid("Floor_Upper", level, new Vector2(12.25f, 4.75f), new Vector2(26.5f, 0.5f), unused, true); // x -1 to 25.5, top 5
 
-        // ===== 1. Guard under platforms (x 6-26) =====
-        Solid("Ground_1", level, new Vector2(16f, -1f), new Vector2(20f, 2f), ground);
-        Solid("Box_1", level, new Vector2(8.5f, 0.8f), new Vector2(1.5f, 1.6f), cover);         // top 1.6
-        Solid("Plat_1A", level, new Vector2(12f, 3.2f), new Vector2(3f, 0.5f), platform);       // top 3.45, gap 1.25
-        Solid("Plat_1B", level, new Vector2(16.5f, 3.8f), new Vector2(3f, 0.5f), platform);     // top 4.05, gap 1.5
-        Solid("Plat_1C", level, new Vector2(21f, 3.2f), new Vector2(3f, 0.5f), platform);       // top 3.45, gap 1.5
-        CreateGuard("Guard_1", enemies, new Vector2(17f, 1f), new[] { 11f, 24f }, guardVision, -8f);
-        Label("Sign_1", level, new Vector2(16.5f, 7f), "Over the guard, or stop time and walk past");
+        // Lower lane (Tetra): box, pit, switch for Pricilla's door, normal door, remote door opened by Pricilla.
+        Label("Sign_Tetra", level, new Vector2(4f, 3.3f), "TETRA\nA/D move   Space jump   Tab switch to Pricilla");
+        Solid("Box_L1", level, new Vector2(6.75f, 0.7f), new Vector2(1.5f, 1.4f), cover);              // top 1.4
+        Label("Sign_Pit", level, new Vector2(10.25f, 2f), "Fell in? Jump back out.");
+        var upperRemote = CreateRemoteDoor("RemoteDoor_Upper", "Pricilla's Door", doors, new Vector2(18f, 5f),
+            SecurityDoor_Manager.DoorType.Toggle, doorProfile);
+        var lowerRemote = CreateRemoteDoor("RemoteDoor_Lower", "Tetra's Door", doors, new Vector2(20f, 0f),
+            SecurityDoor_Manager.DoorType.Toggle, doorProfile);
+        CreateSwitch("Switch_Lower", "Switch (Pricilla's door)", doors, new Vector2(14f, 0f), upperRemote);
+        CreateSimpleDoor("Door_Lower", doors, 16f);
+        WallSegment(level, 16f, 3f, 4.5f);
+        WallSegment(level, 20f, 3f, 4.5f);
+        Label("Sign_Switch", level, new Vector2(15f, 3.9f), "[E] the switch opens Pricilla's grey door. Hold Shift to see the wire.");
 
-        // ===== Checkpoint 1: safe room between two closed doors (x 26-32), out of every guard's sight =====
-        Solid("Ground_2", level, new Vector2(39f, -1f), new Vector2(26f, 2f), ground);          // x 26-52
-        CreateSimpleDoor("SimpleDoor_SafeRoom", doors, 26f);                                      // blocks Guard_1 (turns at x 24)
-        WallAbove(level, 26f, 3f, wall);
-        PlaceCheckpoint(checkpoints, new Vector2(29f, 1f));
-        Label("Sign_Checkpoint", level, new Vector2(29f, 5f), "Checkpoint - close the door behind you");
+        // Upper lane (Pricilla): box, normal door, switch for Tetra's door, remote door opened by Tetra; drop down at the end.
+        Label("Sign_Pricilla", level, new Vector2(4f, 8.3f), "PRICILLA\nTab switch to Tetra");
+        Solid("Box_U1", level, new Vector2(7.75f, 5.75f), new Vector2(1.5f, 1.5f), cover);             // top 6.5
+        CreateSimpleDoor("Door_Upper", doors, 11f, 5f);
+        WallSegment(level, 11f, 8f, CeilingBottom);
+        CreateSwitch("Switch_Upper", "Switch (Tetra's door)", doors, new Vector2(14f, 5f), lowerRemote);
+        WallSegment(level, 18f, 8f, CeilingBottom);
+        Label("Sign_Drop", level, new Vector2(23f, 8.3f), "Drop down and meet Tetra");
 
-        // ===== 2. Swinging door, corridor guard, hiding closet (x 32-48) =====
-        CreateSimpleDoor("SimpleDoor_Corridor", doors, 32f);
-        WallAbove(level, 32f, 3f, wall);
-        Solid("Crate_2", level, new Vector2(36f, 0.6f), new Vector2(1.2f, 1.2f), cover);          // step to the closet ledge
-        Solid("Closet_Ledge", level, new Vector2(40.5f, 2.5f), new Vector2(6f, 0.5f), platform); // x 37.5-43.5, top 2.75
-        Solid("Closet_WallR", level, new Vector2(43.25f, 4.25f), new Vector2(0.5f, 3f), wall);
-        Solid("Closet_Roof", level, new Vector2(41.5f, 6f), new Vector2(4f, 0.5f), wall);
-        CreateSimpleDoor("SimpleDoor_Closet", doors, 39.5f, 2.75f);
-        WallAbove(level, 39.5f, 6f, wall);
-        CreateGuard("Guard_2", enemies, new Vector2(42f, 1f), new[] { 35f, 48f }, guardVision, -5f);
-        Label("Sign_2", level, new Vector2(40f, 7.8f), "Closed doors block vision. Hide in the closet.");
+        PlaceCheckpoint(checkpoints, new Vector2(28f, 0f));                                            // Checkpoint 1: they meet
 
-        // ===== 3. Timed security door (x 49-52) =====
-        var timedDoor = CreateSecurityDoor("SecurityDoor_Timed", "Timed Door", doors, 52f, SecurityDoor_Manager.DoorType.Timed);
-        WallAbove(level, 52f, 3f, wall);
-        CreateConsole("Console_Timed", "Console T", doors, 49.5f, new Color(1f, 0.55f, 0.15f), timedDoor);
+        // ===== Stage 2: Helix walks x 38-45; cross on the platforms (they block her view) =====
+        Solid("Plat_2A", level, new Vector2(32.25f, 0.8f), new Vector2(2.5f, 1.6f), cover);           // x 31-33.5, top 1.6
+        Solid("Plat_2B", level, new Vector2(36.5f, 2.95f), new Vector2(3f, 0.5f), step);              // x 35-38, top 3.2
+        Solid("Plat_2C", level, new Vector2(41.5f, 3.15f), new Vector2(3f, 0.5f), step);              // x 40-43, top 3.4
+        Solid("Plat_2D", level, new Vector2(48.5f, 3.15f), new Vector2(7f, 0.5f), step);              // x 45-52, top 3.4
+        CreateGuard("Helix_2", enemies, new Vector2(41.5f, 1f), new[] { 38f, 45f }, guardVision, -8f);
+        Label("Sign_2", level, new Vector2(41.5f, 7f), "Helix walks the same route every time.\nStay on the platforms above her - they block her view.");
+        var timed2 = CreateRemoteDoor("TimedDoor_2", "Orange Door", doors, new Vector2(57f, 0f),
+            SecurityDoor_Manager.DoorType.Timed, doorProfile, TerminalTint(5));
+        CreateTerminal("Terminal_2", "Orange Terminal", doors, new Vector2(55f, 0f), 5, out _, timed2);
+        WallSegment(level, 57f, 3f, CeilingBottom);
+        Label("Sign_2B", level, new Vector2(55.5f, 5f), "Time-gated door: shuts by itself after 5s.\nTetra's F (stop time) pauses its clock.");
+        PlaceCheckpoint(checkpoints, new Vector2(60.5f, 0f));                                          // Checkpoint 2
 
-        // ===== 4. Camera room + platform console -> toggle door (x 52-72) =====
-        Solid("Ground_4", level, new Vector2(62f, -1f), new Vector2(20f, 2f), ground);          // x 52-72
-        CreateCamera("Camera_4", enemies, new Vector2(58f, 8.4f), new System.Collections.Generic.List<float> { -60f, -120f }, cameraVision);
-        Solid("SafePlat_4", level, new Vector2(58f, 3.6f), new Vector2(2.5f, 0.4f), platform);  // blind spot right under the camera
-        Solid("Box_4", level, new Vector2(63f, 0.8f), new Vector2(1.5f, 1.6f), cover);          // top 1.6
-        Solid("ConsolePlat_4", level, new Vector2(65.25f, 3.2f), new Vector2(3f, 0.5f), platform); // x 63.75-66.75, top 3.45
-        var toggleDoor = CreateSecurityDoor("SecurityDoor_Toggle", "Toggle Door", doors, 70f, SecurityDoor_Manager.DoorType.Toggle);
-        WallAbove(level, 70f, 3f, wall);
-        CreateConsole("Console_Toggle", "Console B", doors, 65.5f, new Color(0.9f, 0.35f, 1f), toggleDoor)
-            .transform.position = new Vector2(65.5f, 3.45f);
-        Label("Sign_4", level, new Vector2(62f, 6.8f), "Timed door: 5s. Toggle door: console on the platform.\nHold [Shift] to see which console opens what.");
+        // ===== Stage 3: Eirene under a roof, then the teamwork vault =====
+        Solid("Stair_3A", level, new Vector2(65f, 0.8f), new Vector2(2f, 1.6f), cover);               // x 64-66, top 1.6
+        Solid("Stair_3B", level, new Vector2(69f, 2.95f), new Vector2(3f, 0.5f), step);               // x 67.5-70.5, top 3.2
+        Solid("Roof_3", level, new Vector2(75.5f, 3.2f), new Vector2(7f, 0.5f), step);                // x 72-79, top 3.45
+        CreateStationGuard("Eirene_3", enemies, new Vector2(75.5f, 1f), guardVision, -8f, false);
+        Label("Sign_3", level, new Vector2(73f, 6.5f), "Eirene stands guard and looks left and right.\nCross on her roof, drop off when she looks away.");
 
-        // ===== Checkpoint 2 =====
-        Solid("Ground_5", level, new Vector2(76f, -1f), new Vector2(8f, 2f), ground);           // x 72-80
-        PlaceCheckpoint(checkpoints, new Vector2(74f, 1f));
+        // Teamwork: the pink door stays open for 1 second and its terminal is 10 units away.
+        Solid("Stair_3C", level, new Vector2(86f, 0.8f), new Vector2(2f, 1.6f), cover);              // x 85-87, top 1.6
+        Solid("Stair_3D", level, new Vector2(89.75f, 2.95f), new Vector2(2.5f, 0.5f), step);          // x 88.5-91, top 3.2
+        Solid("Shelf_3", level, new Vector2(94.75f, 4.55f), new Vector2(6.5f, 0.5f), step);           // x 91.5-98, top 4.8
+        Solid("Vault", level, new Vector2(108.25f, 6.35f), new Vector2(20.5f, 0.5f), step);           // x 98-118.5, top 6.6
+        var corridor = CreateRemoteDoor("TimedDoor_3", "Pink Door", doors, new Vector2(93.5f, 4.8f),
+            SecurityDoor_Manager.DoorType.Timed, corridorProfile, TerminalTint(2));
+        CreateTerminal("Terminal_3", "Pink Terminal", doors, new Vector2(83f, 0f), 2, out _, corridor);
+        WallSegment(level, 93.5f, 7.8f, CeilingBottom);
+        Label("Sign_3B", level, new Vector2(85f, 6.3f),
+            "The pink door stays open for 1 second - only Tetra makes it (stop time!).\nPricilla: put a suitcase down (C) for Tetra to carry up.\nTetra drops it on the vault, Pricilla teleports up (F).");
 
-        // ===== 5. Sprint gap, wall, sentry ledge, crushers (x 80-104) =====
-        Solid("Pit_Floor", level, new Vector2(82.25f, -6f), new Vector2(4.5f, 2f), ground);     // gap 80-84.5
-        Solid("Pit_Step_1", level, new Vector2(81f, -3.5f), new Vector2(1.6f, 0.5f), platform);   // top -3.25
-        Solid("Pit_Step_2", level, new Vector2(83.3f, -1.6f), new Vector2(1.4f, 0.5f), platform); // top -1.35
-        Solid("Ground_6", level, new Vector2(109.25f, -1f), new Vector2(49.5f, 2f), ground);    // x 84.5-134
-        Solid("Step_5", level, new Vector2(87f, 1.6f), new Vector2(2f, 0.4f), platform);        // top 1.8
-        Solid("Wall_5", level, new Vector2(90f, 1.75f), new Vector2(1.5f, 3.5f), wall);         // top 3.5
-        Solid("Ledge_5", level, new Vector2(96f, 4.8f), new Vector2(10f, 0.5f), platform);      // x 91-101, top 5.05
-        Solid("Ledge_Cover_5", level, new Vector2(93.2f, 5.75f), new Vector2(0.6f, 1.4f), cover);
-        CreateGuard("Sentry_5", enemies, new Vector2(98f, 6.05f), new[] { 94.5f, 100f }, sentryVision, -25f);
-        for (int i = 0; i < 2; i++)
-        {
-            var crusher = Solid($"Crusher_{i}", level, new Vector2(95f + i * 4f, 3.6f), new Vector2(1.2f, 1.2f), new Color(0.85f, 0.3f, 0.3f));
-            var mover = crusher.AddComponent<TimeStopMover>();
-            Set(mover, "moveOffset", new Vector2(0f, -3f));
-            Set(mover, "period", 1.5f + i * 0.4f);
-            crusher.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
-        }
-        Label("Sign_5", level, new Vector2(86f, 6.5f), "Sprint-jump the gap. Climb over, or sneak under the ledge\n(crushers freeze during time stop).");
-
-        // ===== 6. Standing guard + dozing guard (x 104-128) =====
-        // Standing guard turns left / right under a roof: cross on top (the roof blocks its view), drop off when it looks away.
-        // Its cone ends at x 116 and the dozing guard's at x 120, so x 116-120 is a safe spot with a checkpoint.
-        Solid("Step_6", level, new Vector2(105.5f, 1.6f), new Vector2(1.6f, 0.4f), platform);   // top 1.8
-        Solid("Roof_6", level, new Vector2(110f, 3.2f), new Vector2(5f, 0.5f), platform);       // x 107.5-112.5, top 3.45, 2.95 headroom below
-        CreateStationGuard("StationGuard_6", enemies, new Vector2(110f, 1f), guardVision, -8f, false);
-        Label("Sign_6", level, new Vector2(110f, 6.5f), "Standing guard looks left and right.\nCross the roof, drop off when it looks away.");
-        PlaceCheckpoint(checkpoints, new Vector2(118f, 1f));
-        // Requiem: a dozing guard who plays the violin with her eyes shut. Her Doze drawing already shows the notes, so no Zzz.
-        CreateDozingGuard("Requiem_6", enemies, new Vector2(126f, 1f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7,
+        // ===== Stage 4: Requiem dozes on the vault, green time-gated door, exit =====
+        PlaceCheckpoint(checkpoints, new Vector2(99f, 6.6f));                                          // Checkpoint 3 (7 units from Requiem: outside her cone)
+        CreateDozingGuard("Requiem_4", enemies, new Vector2(106f, 7.6f), guardVision, -8f, false, new Vector2(4f, 6f), new Vector2(2.5f, 3.5f), 7,
             Art("RequiemDoze"), Art("RequiemStand"), showZzz: false);
-        Label("Sign_6B", level, new Vector2(123f, 6f), "Dozing guard: pass while it sleeps.\nRed ! = it wakes up in a second.");
+        var timed4 = CreateRemoteDoor("TimedDoor_4", "Green Door", doors, new Vector2(112f, 6.6f),
+            SecurityDoor_Manager.DoorType.Timed, doorProfile, TerminalTint(1));
+        CreateTerminal("Terminal_4", "Green Terminal", doors, new Vector2(109.5f, 6.6f), 1, out _, timed4);
+        Label("Sign_4", level, new Vector2(104f, 9.2f), "Requiem dozes. Pass while she sleeps - the red ! means she is waking up.");
 
-        // ===== 7. Exit (both characters) =====
         var goal = new GameObject("Goal");
         goal.transform.SetParent(level);
-        goal.transform.position = new Vector2(131f, 1.5f);
+        goal.transform.position = new Vector2(115.5f, 8.1f);
         goal.transform.localScale = new Vector3(2f, 3f, 1f);
         var goalSr = goal.AddComponent<SpriteRenderer>();
         goalSr.sprite = square;
@@ -142,21 +130,20 @@ public static partial class TestSceneBuilder
         goal.AddComponent<BoxCollider2D>().isTrigger = true;
         var levelGoal = goal.AddComponent<LevelGoal>();
         Set(levelGoal, "requireBothCharacters", true);
-        Label("Sign_Goal", level, new Vector2(131f, 4.5f), "EXIT - bring both");
+        Label("Sign_Goal", level, new Vector2(115.5f, 9.2f), "EXIT - bring both");
     }
 
     static void AddFullExtras(Context ctx)
     {
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
         new GameObject("CircuitView_Manager").AddComponent<CircuitView_Manager>();
-        AddGameSystems(ctx); // SoundManager + sounds, Pause menu, visual novel intro
+        AddGameSystems(ctx); // SoundManager + sounds, Pause menu
     }
 
-    /// <summary>Wall from fromY up to the ceiling so nobody jumps over a door.</summary>
-    static void WallAbove(Transform parent, float x, float fromY, Color color)
+    /// <summary>Grey wall piece from fromY to toY (e.g. above a door, so nobody jumps over it).</summary>
+    static void WallSegment(Transform parent, float x, float fromY, float toY)
     {
-        float top = CeilingY - 0.25f;
-        Solid($"Wall_Above_{x}", parent, new Vector2(x, (fromY + top) * 0.5f), new Vector2(1f, top - fromY), color)
+        Solid($"Wall_{x}_{fromY}", parent, new Vector2(x, (fromY + toY) * 0.5f), new Vector2(1f, toY - fromY), Color.white, true)
             .GetComponent<SpriteRenderer>().sortingOrder = 10;
     }
 }

@@ -26,6 +26,9 @@ public static partial class TestSceneBuilder
 
     internal static Sprite square;
     internal static Sprite capsule;
+    internal static Sprite greyTile, whiteTile;
+    /// <summary>9-slice tiles are drawn at this scale, so their hand-drawn border (250 px) is 0.25 units thick at any size.</summary>
+    const float TileScale = 0.1f;
     internal static int groundLayer;
 
     internal class Context
@@ -54,6 +57,8 @@ public static partial class TestSceneBuilder
 
         Directory.CreateDirectory(AssetFolder);
         square = CreateSquareSprite();
+        greyTile = SlicedTile("Tileset_Grey_9Splice");
+        whiteTile = SlicedTile("Tileset_White_9Splice");
         capsule = LoadPackageSprite("Packages/com.unity.2d.sprite/Editor/ObjectMenuCreation/DefaultAssets/Textures/v2/Capsule.png") ?? square;
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -68,6 +73,7 @@ public static partial class TestSceneBuilder
         camGo.transform.position = new Vector3(0, 2, -10);
         camGo.AddComponent<AudioListener>();
         camGo.AddComponent<CinemachineBrain>();
+        AddBackground(camGo.transform);
         cam.GetUniversalAdditionalCameraData();
 
         var lightGo = new GameObject("Global Light 2D");
@@ -224,18 +230,73 @@ public static partial class TestSceneBuilder
         Label("Sign_TimeStop", level, new Vector2(54f, 8f), "Tetra: F = stop time\n(crushers freeze)");
     }
 
-    internal static GameObject Solid(string name, Transform parent, Vector2 center, Vector2 size, Color color)
+    /// <summary>
+    /// Solid level block (ground layer, box collider). Drawn with the 9-slice tiles from Assets/Art:
+    /// grey = Tileset_Grey (floors, ceilings, walls) untinted; otherwise Tileset_White tinted with color
+    /// (platforms, stairs, cover, traps). Falls back to a plain coloured square if the tiles are missing.
+    /// </summary>
+    internal static GameObject Solid(string name, Transform parent, Vector2 center, Vector2 size, Color color, bool grey = false)
     {
         var go = new GameObject(name) { layer = groundLayer };
         go.transform.SetParent(parent);
         go.transform.position = center;
-        go.transform.localScale = new Vector3(size.x, size.y, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = square;
-        sr.color = color;
         sr.sortingOrder = 0;
-        go.AddComponent<BoxCollider2D>().size = Vector2.one;
+        var box = go.AddComponent<BoxCollider2D>();
+        Sprite tile = grey ? greyTile : whiteTile;
+        if (tile != null)
+        {
+            go.transform.localScale = new Vector3(TileScale, TileScale, 1f);
+            sr.sprite = tile;
+            sr.drawMode = SpriteDrawMode.Sliced;
+            sr.size = size / TileScale;
+            sr.color = grey ? Color.white : color;
+            box.size = sr.size;
+        }
+        else
+        {
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            sr.sprite = square;
+            sr.color = color;
+            box.size = Vector2.one;
+        }
         return go;
+    }
+
+    /// <summary>
+    /// A 9-slice tile from Assets/Art. Sliced sprites only draw correctly with Mesh Type = Full Rect
+    /// (Tight, the default, draws scattered pieces), so the import setting is fixed here if needed.
+    /// </summary>
+    static Sprite SlicedTile(string file)
+    {
+        string path = $"{ArtFolder}/{file}.png";
+        if (AssetImporter.GetAtPath(path) is TextureImporter importer)
+        {
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            if (settings.spriteMeshType != SpriteMeshType.FullRect)
+            {
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+        }
+        return Art(file);
+    }
+
+    /// <summary>BG1 fills the camera view and moves with it (child of the camera, drawn behind everything).</summary>
+    static void AddBackground(Transform camera)
+    {
+        var bg = Art("BG1_1920x1080");
+        if (bg == null) return;
+        var go = new GameObject("Background");
+        go.transform.SetParent(camera, false);
+        go.transform.localPosition = new Vector3(0f, 0f, 20f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = bg;
+        sr.sortingOrder = -1000;
+        float scale = CameraSize * 2f * 1.05f / bg.bounds.size.y; // a little margin so the edges never show
+        go.transform.localScale = new Vector3(scale, scale, 1f);
     }
 
     internal static void Label(string name, Transform parent, Vector2 pos, string text)

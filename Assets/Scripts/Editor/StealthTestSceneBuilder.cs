@@ -143,7 +143,8 @@ public static partial class TestSceneBuilder
     /// <summary>MovingEnemy: walks between patrol points. Until MovingEnemyStand/Action art exists, a red-tinted Tetra stands in.</summary>
     static GameObject CreateGuard(string name, Transform parent, Vector2 pos, float[] patrolX, EnemyVisionProfile vision, float lookAngle)
     {
-        Sprite stand = Art("MovingEnemyStand"), action = Art("MovingEnemyAction");
+        // Helix walks like the players: Stand / Walk swap per step. Red-tinted Tetra if Helix's art is missing.
+        Sprite stand = Art("HelixStand"), action = Art("HelixWalk");
         Color tint = Color.white;
         if (stand == null) { stand = Art("TetraStand"); action = Art("TetraWalk"); tint = new Color(1f, 0.45f, 0.45f); }
         var go = CreateEnemyBody(name, parent, pos, stand, action, tint, new Color(0.75f, 0.3f, 0.3f), out var sr, out float top);
@@ -170,7 +171,8 @@ public static partial class TestSceneBuilder
     /// <summary>StationEnemy: stands still and turns left / right (paper flip), its cone sweeping with it.</summary>
     static GameObject CreateStationGuard(string name, Transform parent, Vector2 pos, EnemyVisionProfile vision, float lookAngle, bool startRight)
     {
-        var go = CreateEnemyBody(name, parent, pos, "StationEnemy", new Color(0.85f, 0.5f, 0.25f), out var sr, out float top);
+        // Eirene: only a Stand drawing - she never walks or dozes, she just turns (paper flip).
+        var go = CreateEnemyBody(name, parent, pos, Art("EireneStand"), null, Color.white, new Color(0.85f, 0.5f, 0.25f), out var sr, out float top);
         AddVision(go, top, vision, startRight ? lookAngle : 180f - lookAngle);
         var move = go.AddComponent<EnemyMovement_Manager>();
         Set(move, "movementType", (int)EnemyMovement_Manager.MovementType.LookAround);
