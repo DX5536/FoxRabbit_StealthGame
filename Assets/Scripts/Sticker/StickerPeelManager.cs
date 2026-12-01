@@ -61,9 +61,10 @@ public class StickerPeelManager : MonoBehaviour,
     private RectTransform stickerRT;
     private StickerCurlEffect curlEffect;   // optional, found on stickerIMG
     private Vector2 stickerStartAnchoredPos;
-    private Vector2 grabScreenPos;
+    private Vector2 grabLocalPos;          // grab point in this (parent) object's local space
+    private Camera pressCamera;
+    private Quaternion stickerBaseRotation; // the sticker's own rotation in the editor (e.g. 180 if the art was flipped)
     private Vector2 dragDirection = Vector2.right;
-    private float canvasScale = 1f;
 
     // Target values set by drag; displayed values chase them each frame for smooth motion.
     private float targetProgress;
@@ -95,6 +96,7 @@ public class StickerPeelManager : MonoBehaviour,
 
         stickerRT = stickerIMG.rectTransform;
         stickerStartAnchoredPos = stickerRT.anchoredPosition;
+        stickerBaseRotation = stickerRT.localRotation;
         curlEffect = stickerIMG.GetComponent<StickerCurlEffect>();
         foreach (Graphic g in stickerIMG.GetComponentsInChildren<Graphic>(true))
             if (g != stickerIMG) fadingChildren.Add(g);
@@ -129,7 +131,7 @@ public class StickerPeelManager : MonoBehaviour,
         displayedTilt = Mathf.SmoothDampAngle(displayedTilt, targetTilt, ref tiltVelocity, smoothTime);
         displayedProgress = Mathf.Clamp01(Mathf.SmoothDamp(displayedProgress, targetProgress, ref progressVelocity, smoothTime));
 
-        stickerRT.localRotation = Quaternion.Euler(0f, 0f, displayedTilt);
+        stickerRT.localRotation = stickerBaseRotation * Quaternion.Euler(0f, 0f, displayedTilt);
         stickerRT.localScale = Vector3.one * Mathf.Lerp(1f, maxLiftScale, displayedProgress);
         curlEffect?.SetCurl(displayedProgress, dragDirection);
         foreach (Graphic g in fadingChildren) g.canvasRenderer.SetAlpha(1f - displayedProgress);
@@ -174,13 +176,11 @@ public class StickerPeelManager : MonoBehaviour,
     {
         if (!CanPeel()) return;
 
-        grabScreenPos = e.position;
+        pressCamera = e.pressEventCamera;
+        grabLocalPos = LocalPoint(e.position);
         isDragging = true;
         hintClock = 0f; // the drag takes over the curl; the hint restarts its wait after the sticker settles
         hintBent = false;
-        // Read per drag: the scale changes when the browser window resizes / goes fullscreen.
-        Canvas canvas = GetComponentInParent<Canvas>();
-        if (canvas != null) canvasScale = canvas.scaleFactor;
         onClickSticker?.Invoke();
 
         // Cancel any snap-back tween still running from a previous failed peel to avoid Tween conflicts
@@ -197,9 +197,10 @@ public class StickerPeelManager : MonoBehaviour,
     {
         if (!CanPeel() || !isDragging) return;
 
-        // Drag vector in canvas units (screen pixels divided by canvas scale).
-        Vector2 dragDelta = (e.position - grabScreenPos) / canvasScale;
-        if (dragDelta.sqrMagnitude > 0.0001f) dragDirection = dragDelta.normalized;
+        // Drag in this object's local space: rotating / flipping the sticker or anything above it (e.g. a letter turned
+        // 180 degrees) and canvas scaling are all handled, so the sticker follows the pointer and curls the right way.
+        Vector2 dragDelta = LocalPoint(e.position) - grabLocalPos;
+        if (dragDelta.sqrMagnitude > 0.0001f) dragDirection = (Quaternion.Inverse(stickerBaseRotation) * dragDelta).normalized; // curl works in the sticker's own space
 
         // With a curl effect the required distance comes from the sticker's own size, so the tear-off moment always matches the visual "fully folded" state.
         // Without one, fall back to the fixed peelDistance value.
@@ -233,6 +234,12 @@ public class StickerPeelManager : MonoBehaviour,
         }
     }
 
+    private Vector2 LocalPoint(Vector2 screenPos)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screenPos, pressCamera, out Vector2 local);
+        return local;
+    }
+
     /// <summary>Lock / unlock peeling from code or a UnityEvent.</summary>
     public void SetInteractable(bool value) => interactable = value;
 
@@ -247,7 +254,7 @@ public class StickerPeelManager : MonoBehaviour,
         peeled = true;
 
         // Fly off: keep travelling away from the residue in the direction of the pull, then vanish.
-        Vector2 flyDirection = ((releaseScreenPos - grabScreenPos) / canvasScale).normalized;
+        Vector2 flyDirection = (LocalPoint(releaseScreenPos) - grabLocalPos).normalized;
         Vector2 flyTarget = stickerRT.anchoredPosition + flyDirection * peelDistance;
 
         Sequence peelSequence = DOTween.Sequence();
