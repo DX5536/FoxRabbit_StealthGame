@@ -8,6 +8,7 @@ using UnityEngine.Events;
 ///       Pricilla carries up to two, every other character up to Max Carried By Others (Tetra: one). So during Tetra's
 ///       time stop, Tetra can fetch a suitcase and drop it where Pricilla needs it.
 ///   [F] (Pricilla): standing in one suitcase while the other is placed teleports her to it. Only Pricilla teleports.
+///   [C] (Pricilla, empty hands, not in a suitcase): takes back the suitcase SHE placed last, wherever it is (never one Tetra has or placed).
 /// Placement never overlaps a door or console sprite: it is pushed out to the side the character faces
 /// (an open door is background and doesn't count). Placement into a wall is refused.
 /// The two charge bars next to Pricilla light up for the suitcases she is carrying.
@@ -49,9 +50,10 @@ public class Teleportation_Manager : CharacterAbility
 
     [Header("Carry Icon (other characters)")]
     [Tooltip("A small copy of the suitcase shown on a character who carries one (Pricilla shows it on her bars instead).")]
-    [SerializeField] float carryIconHeight = 0.55f;
-    [Tooltip("Where the carried suitcase sits: X = how far behind the back (mirrored with the facing), Y = height.")]
-    [SerializeField] Vector2 carryIconOffset = new Vector2(-0.45f, 0.15f);
+    [SerializeField] float carryIconHeight = 0.45f;
+    [Tooltip("Where the carried-suitcase icon sits, relative to the carrier's ability icon (Tetra's hourglass).
+Without one, relative to the character.")]
+    [SerializeField] Vector2 carryIconOffset = new Vector2(0.45f, 0f);
 
     [Header("Suitcase Events")]
     public UnityEvent<int> onPortalPlaced;      // index put down
@@ -76,6 +78,8 @@ public class Teleportation_Manager : CharacterAbility
     readonly PlayerCharacter[] carriers = new PlayerCharacter[2];
     readonly PlayerCharacter[] placedBy = new PlayerCharacter[2]; // can't pick up again before stepping out once
     readonly GameObject[] carryIcons = new GameObject[2];
+    readonly int[] ownerPlacedStamp = new int[2]; // > 0: placed by Pricilla (higher = more recent); 0 = carried or placed by Tetra
+    int placeCounter;
     readonly Tween[] barTweens = new Tween[2];
     readonly Vector3[] barBaseScales = { Vector3.one, Vector3.one };
     readonly Collider2D[] overlap = new Collider2D[8];
@@ -172,7 +176,7 @@ public class Teleportation_Manager : CharacterAbility
     /// <summary>Pick up the suitcase this character stands in, or put down one it carries. False = nothing happened.</summary>
     public bool UseSuitcase(PlayerCharacter who)
     {
-        bool done = who != null && !(IsTeleporting && who == Character) && (TryPickUp(who) || TryPlace(who));
+        bool done = who != null && !(IsTeleporting && who == Character) && (TryPickUp(who) || TryPlace(who) || TryRecallOwn(who));
         if (!done)
         {
             onSuitcaseDenied?.Invoke();
@@ -190,20 +194,49 @@ public class Teleportation_Manager : CharacterAbility
         {
             if (!IsPlaced(i) || !portals[i].Contains(who) || placedBy[i] == who) continue;
             if (!CanCarryMore(who)) return false; // standing in one with full hands: don't drop another on top of it
-            Portal portal = portals[i];
-            if (CurrentPortal == portal) CurrentPortal = null;
-            portal.SetPrompts(false, false);
-            portal.gameObject.SetActive(false);
-            carriers[i] = who;
-            placedBy[i] = null;
-            if (who == Character) nextIndex = i; // she puts this one down next
-            else ShowCarryIcon(i, who);
-            onPortalRecalled?.Invoke(i);
-            UpdatePrompts();
-            RefreshBars(false);
+            TakeBack(i, who);
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Pricilla with empty hands: [C] takes back the suitcase SHE placed most recently, wherever it is.
+    /// Suitcases Tetra carries or put down are never pulled back from afar, so Pricilla can't undo Tetra's placement by
+    /// accident (she can still pick one up by standing in it).
+    /// </summary>
+    bool TryRecallOwn(PlayerCharacter who)
+    {
+        if (who != Character || CarriedCount(who) > 0) return false;
+        int best = -1;
+        for (int i = 0; i < 2; i++)
+            if (IsPlaced(i) && ownerPlacedStamp[i] > 0 && (best < 0 || ownerPlacedStamp[i] > ownerPlacedStamp[best])) best = i;
+        if (best < 0) return false;
+        TakeBack(best, who);
+        return true;
+    }
+
+    void TakeBack(int i, PlayerCharacter who)
+    {
+        Portal portal = portals[i];
+        if (CurrentPortal == portal) CurrentPortal = null;
+        portal.SetPrompts(false, false);
+        portal.gameObject.SetActive(false);
+        carriers[i] = who;
+        placedBy[i] = null;
+        ownerPlacedStamp[i] = 0;
+        if (who == Character) nextIndex = i; // she puts this one down next
+        else
+        {
+            ShowCarryIcon(i, who);
+            // Only the suitcase Tetra is helping with stays protected: one she placed earlier goes back to Pricilla,
+            // so Pricilla can't end up with both suitcases out of reach of her [C] recall.
+            int other = 1 - i;
+            if (IsPlaced(other) && ownerPlacedStamp[other] == 0) ownerPlacedStamp[other] = ++placeCounter;
+        }
+        onPortalRecalled?.Invoke(i);
+        UpdatePrompts();
+        RefreshBars(false);
     }
 
     bool TryPlace(PlayerCharacter who)
@@ -236,6 +269,7 @@ public class Teleportation_Manager : CharacterAbility
 
         carriers[index] = null;
         placedBy[index] = who; // can't pick it straight back up from under the feet
+        ownerPlacedStamp[index] = who == Character ? ++placeCounter : 0; // only Pricilla's own placements can be recalled from afar
         HideCarryIcon(index);
         portals[index].OnPlaced();
         if (who == Character) nextIndex = 1 - index;
@@ -312,12 +346,15 @@ public class Teleportation_Manager : CharacterAbility
         if (source == null || source.sprite == null) return;
         var go = new GameObject($"CarriedSuitcase_{index}");
         go.transform.SetParent(who.transform, false);
-        go.transform.localPosition = carryIconOffset;
+        // Side UI like Pricilla's bars: next to the carrier's hourglass (fixed, doesn't flip with the facing).
+        var hourglass = who.GetComponentInChildren<HourglassFill>();
+        Vector2 anchor = hourglass != null ? (Vector2)hourglass.transform.localPosition : new Vector2(0.6f, 0.7f);
+        go.transform.localPosition = anchor + carryIconOffset;
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = source.sprite;
         sr.sharedMaterial = source.sharedMaterial;
         sr.color = source.color;
-        sr.sortingOrder = 99; // just behind the body inside the character's sorting group
+        sr.sortingOrder = 5; // same as the hourglass
         go.transform.localScale = Vector3.one * (carryIconHeight / Mathf.Max(0.01f, source.sprite.bounds.size.y));
         go.transform.DOPunchScale(go.transform.localScale * 0.3f, 0.25f, 6, 0.5f).SetLink(go);
         carryIcons[index] = go;
@@ -330,19 +367,6 @@ public class Teleportation_Manager : CharacterAbility
     }
 
     #endregion
-
-    // Keep carried suitcases on the carrier's back: mirror with the facing (and flip the drawing with it).
-    void LateUpdate()
-    {
-        for (int i = 0; i < 2; i++)
-        {
-            if (carryIcons[i] == null || carriers[i] == null) continue;
-            int facing = carriers[i].Facing >= 0 ? 1 : -1;
-            carryIcons[i].transform.localPosition = new Vector3(carryIconOffset.x * facing, carryIconOffset.y, 0f);
-            var sr = carryIcons[i].GetComponent<SpriteRenderer>();
-            sr.flipX = facing < 0;
-        }
-    }
 
     #region Called by Portal
 
