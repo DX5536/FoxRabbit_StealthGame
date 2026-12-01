@@ -54,6 +54,8 @@ public static partial class TestSceneBuilder
             Hook(cp.onActivated, "checkpoint");
             PrefabUtility.RecordPrefabInstancePropertyModifications(cp);
         }
+        foreach (var goal in Object.FindObjectsByType<LevelGoal>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Hook(goal.onReached, "level_complete"); // the goal now loads the ending directly, so the popup's sound never plays
         var gameOver = Object.FindFirstObjectByType<GameOver_Manager>();
         if (gameOver != null)
         {

@@ -13,6 +13,9 @@ public static class SceneLoader
     static CanvasGroup overlay;
     static bool loading;
 
+    /// <summary>Load by path ("Assets/Scenes/00_Menu.unity"), so reordering the build list never breaks it.</summary>
+    public static void Load(string scenePath) => Load(SceneUtility.GetBuildIndexByScenePath(scenePath));
+
     public static void Load(int buildIndex)
     {
         if (loading) return;

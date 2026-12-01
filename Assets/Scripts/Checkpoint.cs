@@ -3,7 +3,7 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Touch it with either character: after a restart ([R]) both characters respawn here.
+/// Reach it with BOTH characters: after a restart ([R]) both characters respawn here.
 /// Guards, doors and timers reset by themselves because restart reloads the scene.
 /// Reaching the level goal clears the checkpoint (next restart starts from the beginning).
 /// Create the prefab with Tools > FoxRabbit > Create Checkpoint Prefab, then drag it into a level.
@@ -44,11 +44,18 @@ public class Checkpoint : MonoBehaviour
 
     void Start() => Tint();
 
+    // Who has reached this checkpoint. It only saves once EVERY character has been here, otherwise one character could
+    // touch it alone, Restart, and bring the other one past a co-op puzzle.
+    readonly System.Collections.Generic.HashSet<PlayerCharacter> touched = new System.Collections.Generic.HashSet<PlayerCharacter>();
+
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (IsActive || PlayerCharacter.From(other) == null || PlayerController.Instance == null) return;
+        var who = PlayerCharacter.From(other);
+        if (IsActive || who == null || PlayerController.Instance == null) return;
 
         var characters = PlayerController.Instance.Characters;
+        touched.Add(who);
+        if (touched.Count < characters.Count) return;
         var spawns = new Vector2[characters.Count];
         for (int i = 0; i < spawns.Length; i++)
             spawns[i] = spawnPoints != null && i < spawnPoints.Length && spawnPoints[i] != null

@@ -7,8 +7,8 @@ using UnityEngine.Events;
 /// </summary>
 public class MenuController : MonoBehaviour
 {
-    [Tooltip("Build index of the first game scene (File > Build Profiles).")]
-    [SerializeField] int startSceneIndex = 1;
+    [Tooltip("First game scene (path; must be in File > Build Profiles).")]
+    [SerializeField] string startScene = "Assets/Scenes/01_GameLevel.unity";
 
     [Header("Hook your tweens here")]
     public UnityEvent onOpenOptions = new UnityEvent();
@@ -22,7 +22,8 @@ public class MenuController : MonoBehaviour
     {
         Checkpoint.Clear();                // a new run starts at the beginning...
         VisualNovel_Manager.ResetPlayed(); // ...and sees the intro again
-        SceneLoader.Load(startSceneIndex);
+        SpeedrunTimer.ResetRun();
+        SceneLoader.Load(startScene);
     }
 
     public void OpenOptions() => onOpenOptions?.Invoke();

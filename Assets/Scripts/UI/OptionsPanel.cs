@@ -4,7 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// Music / SFX volume, text speed, difficulty, keybinding and Back. Every field except the volume sliders is optional.
+/// Music / SFX volume, speedrun timer switch, difficulty, keybinding and Back. Every field except the volume sliders is optional.
 /// Open() / Close() just toggle the GameObject and raise events - add your own animation on those events
 /// (or on the panel's OnEnable).
 /// </summary>
@@ -12,8 +12,9 @@ public class OptionsPanel : MonoBehaviour
 {
     [SerializeField] Slider musicSlider;
     [SerializeField] Slider sfxSlider;
-    [Tooltip("Optional: text / comic speed, saved as OptionsPanel.TextSpeed (0 slow - 1 fast).")]
-    [SerializeField] Slider textSpeedSlider;
+    [Tooltip("Optional: on/off stripe for the speedrun timer (needs a StripeSwitch).")]
+    [SerializeField] Slider timerSwitch;
+    [SerializeField] TMPro.TMP_Text timerLabel;
     [Tooltip("Easy / Normal / Hard, in that order. Put them in one ToggleGroup so only one can be on.")]
     [SerializeField] Toggle[] difficultyToggles = new Toggle[3];
     [Tooltip("Rows are created here, one per GameAction, from the template.")]
@@ -29,15 +30,11 @@ public class OptionsPanel : MonoBehaviour
 
     bool built;
 
-    const string TextSpeedKey = "text_speed";
-    /// <summary>Text / comic speed chosen in Options, 0 (slow) to 1 (fast).</summary>
-    public static float TextSpeed => PlayerPrefs.GetFloat(TextSpeedKey, 0.5f);
-
     void Awake()
     {
         musicSlider.onValueChanged.AddListener(v => SoundManager.Instance?.SetMusicVolume(v));
         sfxSlider.onValueChanged.AddListener(v => SoundManager.Instance?.SetSfxVolume(v));
-        if (textSpeedSlider != null) textSpeedSlider.onValueChanged.AddListener(v => PlayerPrefs.SetFloat(TextSpeedKey, v));
+        if (timerSwitch != null) timerSwitch.onValueChanged.AddListener(v => { SpeedrunTimer.Enabled = v > 0.01f; ShowTimerLabel(); });
         if (resetKeysButton != null) resetKeysButton.onClick.AddListener(Keybinds.ResetAll);
         if (backButton != null) backButton.onClick.AddListener(Close);
         for (int i = 0; i < difficultyToggles.Length; i++)
@@ -54,10 +51,16 @@ public class OptionsPanel : MonoBehaviour
         int current = (int)Difficulty.Current;
         for (int i = 0; i < difficultyToggles.Length; i++)
             if (difficultyToggles[i] != null) difficultyToggles[i].SetIsOnWithoutNotify(i == current);
-        if (textSpeedSlider != null) textSpeedSlider.SetValueWithoutNotify(TextSpeed);
+        if (timerSwitch != null) timerSwitch.SetValueWithoutNotify(SpeedrunTimer.Enabled ? StripeSwitch.OnValue : 0f);
+        ShowTimerLabel();
         if (SoundManager.Instance == null) return;
         musicSlider.SetValueWithoutNotify(SoundManager.Instance.MusicVolume01);
         sfxSlider.SetValueWithoutNotify(SoundManager.Instance.SfxVolume01);
+    }
+
+    void ShowTimerLabel()
+    {
+        if (timerLabel != null) timerLabel.text = SpeedrunTimer.Enabled ? "Timer: On" : "Timer: Off";
     }
 
     public void Open()

@@ -9,23 +9,23 @@ EditorBuildSettings:
     path: Assets/Scenes/00_Menu.unity
     guid: 772d202e95821914893fd90d6670edc1
   - enabled: 1
-    path: Assets/Scenes/0_Menu.unity
-    guid: 22440bf270073984085d76052e27d713
+    path: Assets/Scenes/01_GameLevel.unity
+    guid: a7031a0fd233432439817d9dd8b778ac
   - enabled: 1
+    path: Assets/Scenes/02_Ending.unity
+    guid: fcba4e469b932f14b9f5b0e7ec249011
+  - enabled: 0
     path: Assets/Scenes/OLD_TestScene/DoorTestLevel.unity
     guid: 2ffaca1db35062c4a8dc90e9a7bae812
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/OLD_TestScene/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/OLD_TestScene/StealthTestLevel.unity
     guid: 59aee77f823bd4d4fab4a8c1ceb08de1
   - enabled: 0
     path: Assets/Scenes/OLD_TestScene/FullTestLevel.unity
     guid: d673d41fc4316434d9e9cd33b091d1c0
-  - enabled: 0
-    path: Assets/Scenes/FullTestLevel.unity
-    guid: a7031a0fd233432439817d9dd8b778ac
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

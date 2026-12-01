@@ -14,7 +14,7 @@ using UnityEngine.UI;
 /// Creates Assets/Scenes/Menu.unity (Start / Options / Credits) and puts it first in the build list.
 /// All panels stay active: Options waits off-screen right; Credits shatter out of the artwork on the right. Hook your tweens to
 /// MenuController.onOpenOptions / onOpenCredits / onBackToMain.
-/// Set MenuController.startSceneIndex to your first game scene.
+/// Set MenuController.startScene to your first game scene.
 /// </summary>
 public static partial class TestSceneBuilder
 {

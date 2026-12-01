@@ -463,7 +463,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OptionsPanel
   musicSlider: {fileID: 1284080836}
   sfxSlider: {fileID: 392341343}
-  textSpeedSlider: {fileID: 1569034894}
+  timerSwitch: {fileID: 1569034894}
+  timerLabel: {fileID: 670518929}
   difficultyToggles:
   - {fileID: 135405711}
   - {fileID: 1185375516}
@@ -1174,7 +1175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7449b855f7bcd9a468bd590bca50806b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuController
-  startSceneIndex: 1
+  startScene: Assets/Scenes/01_GameLevel.unity
   onOpenOptions:
     m_PersistentCalls:
       m_Calls:
@@ -3053,14 +3054,25 @@ MonoBehaviour:
     body: 'Andrew Paglinawan
 
       SIL Open Font License'
-  - title: Yarn Spinner
-    body: 'Secret Lab
+  - title: 'Music: Menu & Ending'
+    body: 'Music by <link="https://pixabay.com/users/studiokolomna-2073170/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668"><u>StudioKolomna</u></link>
 
-      yarnspinner.dev'
+      from
+      <link="https://pixabay.com/music/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668"><u>Pixabay</u></link>'
   - title: Noto Serif
     body: 'Google
 
       SIL Open Font License'
+  - title: 'Music: Gameplay'
+    body: 'Music by <link="https://pixabay.com/users/aurec-54643893/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847"><u>Mikko
+      Virtanen</u></link>
+
+      from <link="https://pixabay.com/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847"><u>Pixabay</u></link>'
+  - title: Sound Effects
+    body: 'Cuelume by Daniel Belyi
+
+      <link="https://github.com/danielwh2/cuelume"><u>MIT
+      License</u></link>'
   font: {fileID: 11400000, guid: 8413d64270866d949a1ebed508679750, type: 2}
   glassTint: {r: 0.17, g: 0.2, b: 0.4, a: 0.92}
   debrisPieces: 5
@@ -4350,7 +4362,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Text Speed
+  m_text: 'Timer: Off'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 677457ca226eb7e40bd0f6bd9b5fc556, type: 2}
   m_sharedMaterial: {fileID: 3441759209996576790, guid: 677457ca226eb7e40bd0f6bd9b5fc556, type: 2}
@@ -10234,8 +10246,9 @@ GameObject:
   m_Component:
   - component: {fileID: 1569034893}
   - component: {fileID: 1569034894}
+  - component: {fileID: 1569034895}
   m_Layer: 5
-  m_Name: Stripe_TextSpeed
+  m_Name: Stripe_Timer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10302,7 +10315,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 1
+  m_Interactable: 0
   m_TargetGraphic: {fileID: 1759019409}
   m_FillRect: {fileID: 1928307554}
   m_HandleRect: {fileID: 1204168546}
@@ -10310,10 +10323,22 @@ MonoBehaviour:
   m_MinValue: 0
   m_MaxValue: 1
   m_WholeNumbers: 0
-  m_Value: 0.35
+  m_Value: 0
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1569034895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1569034892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7f476b7eef0af9408416813aeaa9368, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StripeSwitch
 --- !u!1 &1578653718
 GameObject:
   m_ObjectHideFlags: 0

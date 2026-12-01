@@ -467,13 +467,29 @@ public static partial class TestSceneBuilder
         var help = new GameObject("Controls");
         help.transform.SetParent(canvasGo.transform, false);
         var text = help.AddComponent<TextMeshProUGUI>();
-        text.text = "<b>Controls</b>\nA/D move   Space jump   Shift sprint\nTab switch   F ability   E interact   C suitcase";
+        text.text = "<b>Controls</b>\nA/D move   Space jump   Shift sprint\nTab switch   F ability   E interact   C suitcase\nEsc pause / restart from checkpoint";
         text.fontSize = 28;
         text.color = new Color(1, 1, 1, 0.85f);
         var rt = text.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
         rt.anchoredPosition = new Vector2(30, -30);
         rt.sizeDelta = new Vector2(700, 140);
+
+        // Speedrun timer (top right), shown only when Options > Timer is on.
+        var timerGo = new GameObject("SpeedrunTimer", typeof(RectTransform));
+        timerGo.transform.SetParent(canvasGo.transform, false);
+        var timerRt = (RectTransform)timerGo.transform;
+        timerRt.anchorMin = Vector2.zero; timerRt.anchorMax = Vector2.one; timerRt.offsetMin = timerRt.offsetMax = Vector2.zero;
+        var time = new GameObject("Time").AddComponent<TextMeshProUGUI>();
+        time.transform.SetParent(timerGo.transform, false);
+        time.rectTransform.anchorMin = time.rectTransform.anchorMax = time.rectTransform.pivot = new Vector2(1f, 1f);
+        time.rectTransform.anchoredPosition = new Vector2(-30, -26);
+        time.rectTransform.sizeDelta = new Vector2(320, 64);
+        time.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/Quicksand-Bold SDF.asset") ?? time.font;
+        time.fontSize = 44; time.alignment = TextAlignmentOptions.TopRight; time.color = new Color(1, 1, 1, 0.9f);
+        time.text = "00:00.00"; time.raycastTarget = false;
+        time.gameObject.SetActive(false);
+        Set(timerGo.AddComponent<SpeedrunTimer>(), "label", time);
 
         if (!debugButtons) return;
         CreateButton(canvasGo.transform, "DEBUG_GlassBreak", "Glass Break (2s)", new Vector2(-30, -30), b =>

@@ -14,67 +14,67 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SoundLibrary
   sounds:
   - name: click
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 58988f1713d1a0941a5f5a125930d5cd, type: 3}
+    volume: 0.8
     pitchVariation: 0
   - name: jump
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: c729321cd53e3d243974d71f45755359, type: 3}
     volume: 1
-    pitchVariation: 0
+    pitchVariation: 0.08
   - name: switch
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 80b278d81f9d1944b82276f951443a7f, type: 3}
     volume: 1
     pitchVariation: 0
   - name: ability_timestop
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 10caea31343318041bd0fc8f149dd176, type: 3}
     volume: 1
     pitchVariation: 0
   - name: timestop_ready
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 37e9f6919bb72114787bf2b4f8a3651e, type: 3}
+    volume: 0.5
     pitchVariation: 0
   - name: portal
-    clip: {fileID: 0}
-    volume: 1
-    pitchVariation: 0
+    clip: {fileID: 8300000, guid: d04050e0e1fab904aba470472814f499, type: 3}
+    volume: 0.8
+    pitchVariation: 0.05
   - name: teleport
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: cc0787cbd6bfe2e458600ba54effc508, type: 3}
+    volume: 0.8
     pitchVariation: 0
   - name: door_open
-    clip: {fileID: 0}
-    volume: 1
-    pitchVariation: 0
+    clip: {fileID: 8300000, guid: af1e1bada6a1acc43b548ec298cab28f, type: 3}
+    volume: 0.8
+    pitchVariation: 0.05
   - name: door_close
-    clip: {fileID: 0}
-    volume: 1
-    pitchVariation: 0
+    clip: {fileID: 8300000, guid: a92880d1d694258489eb23feaeab7a83, type: 3}
+    volume: 0.8
+    pitchVariation: 0.05
   - name: console
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: fa2cdf941dacbb74eaa69b41aa969a8f, type: 3}
+    volume: 0.9
     pitchVariation: 0
   - name: checkpoint
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 929933fa2d1986245b0ad694635c24b3, type: 3}
+    volume: 0.55
     pitchVariation: 0
   - name: spotted
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 50617a98d8677564db316345cc4ba04a, type: 3}
+    volume: 0.6
     pitchVariation: 0
   - name: caught
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 31a815b0dba251d438fb1f1cbe43adbc, type: 3}
+    volume: 0.7
     pitchVariation: 0
   - name: level_complete
-    clip: {fileID: 0}
-    volume: 1
+    clip: {fileID: 8300000, guid: 62b954eec58dd7b45869a74a6ffc70b8, type: 3}
+    volume: 0.6
     pitchVariation: 0
   - name: bgm_menu
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 7e1a8606ec83aa94d94c6c5695e87e62, type: 3}
     volume: 1
     pitchVariation: 0
   - name: bgm_game
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: ddebcf1367c1e95419306250b9fc6f5f, type: 3}
     volume: 1
     pitchVariation: 0
   - name: intro

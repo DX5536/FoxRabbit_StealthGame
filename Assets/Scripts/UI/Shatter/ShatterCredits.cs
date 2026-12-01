@@ -208,7 +208,13 @@ public class ShatterCredits : MonoBehaviour
     void OnPieceClicked(Piece p, PointerEventData e)
     {
         if (t != 1f || e.button != PointerEventData.InputButton.Left) return;
-        if (zoomed && p.credit == focusIndex) zoomed = false;
+        if (zoomed && p.credit == focusIndex)
+        {
+            // Credits can hold <link="https://..."> text: clicking it on the zoomed piece opens the page.
+            int link = TMP_TextUtilities.FindIntersectingLink(p.text, e.position, e.pressEventCamera);
+            if (link >= 0) { Application.OpenURL(p.text.textInfo.linkInfo[link].GetLinkID()); return; }
+            zoomed = false;
+        }
         else Focus(p.credit);
     }
 

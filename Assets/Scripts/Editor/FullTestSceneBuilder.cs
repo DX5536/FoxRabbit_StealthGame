@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Tools > FoxRabbit > Build Full Test Scene
-/// Creates Assets/Scenes/FullTestLevel.unity: the shippable playtest level (x 0-301), both characters must reach the exit.
+/// Creates Assets/Scenes/01_GameLevel.unity: the shippable playtest level (x 0-301), both characters must reach the exit.
 /// Each stage introduces one idea, then a harder use of it:
 ///   1  Tutorial, no enemies: Tetra (lower floor) and Pricilla (upper floor) start apart. Round 1: switches that open
 ///      the OTHER lane's grey door. Round 2: each lane's ability alone - Tetra's time stop past a 1s door, Pricilla's
@@ -20,7 +20,7 @@ using UnityEngine;
 /// </summary>
 public static partial class TestSceneBuilder
 {
-    const string FullScenePath = "Assets/Scenes/FullTestLevel.unity";
+    const string FullScenePath = "Assets/Scenes/01_GameLevel.unity";
     const float CeilingBottom = 9.8f;
 
     [MenuItem("Tools/FoxRabbit/Build Full Test Scene")]
@@ -228,7 +228,12 @@ public static partial class TestSceneBuilder
         goal.AddComponent<BoxCollider2D>().isTrigger = true;
         var levelGoal = goal.AddComponent<LevelGoal>();
         Set(levelGoal, "requireBothCharacters", true);
+        Set(levelGoal, "sceneOnReached", "Assets/Scenes/02_Ending.unity"); // the ending CG
         Label("Sign_Goal", level, new Vector2(298.5f, 9.2f), "EXIT - bring both");
+
+        // Only stage 1 (the enemy-free tutorial) keeps its hint signs; later ones stay in the scene, switched off.
+        foreach (Transform t in level)
+            if (t.name.StartsWith("Sign") && t.position.x >= 45f) t.gameObject.SetActive(false);
     }
 
     static void AddFullExtras(Context ctx)

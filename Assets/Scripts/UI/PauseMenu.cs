@@ -13,7 +13,7 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("\"Are you sure?\" prompt shown by the exit button (AskExit). Empty = exit straight away.")]
     [SerializeField] GameObject exitConfirm;
     [Tooltip("Build index of the main menu.")]
-    [SerializeField] int menuSceneIndex = 0;
+    [SerializeField] string menuScene = "Assets/Scenes/00_Menu.unity";
 
     public static bool IsPaused { get; private set; }
 
@@ -97,7 +97,7 @@ public class PauseMenu : MonoBehaviour
     public void MainMenu()
     {
         IsPaused = false;
-        SceneLoader.Load(menuSceneIndex);
+        SceneLoader.Load(menuScene);
     }
 
     void OnDestroy()
