@@ -33,6 +33,9 @@ public class ShatterCredits : MonoBehaviour
     [Header("Credits (one glass piece each)")]
     [SerializeField] List<CreditEntry> credits = new List<CreditEntry>();
     [SerializeField] TMP_FontAsset font;
+    [Tooltip("Pages credit links open. Credits use the index as the link: <link=\"0\"><u>Name</u></link> opens the first one. " +
+             "(TextMeshPro drops tags longer than ~128 characters, so long URLs can't go in the text itself.)")]
+    [SerializeField] List<string> linkUrls = new List<string>();
     [Tooltip("Credit pieces turn this colour (multiplied over the art) so the text is readable.")]
     [SerializeField] Color glassTint = new Color(0.17f, 0.2f, 0.4f, 0.92f);
 
@@ -210,9 +213,14 @@ public class ShatterCredits : MonoBehaviour
         if (t != 1f || e.button != PointerEventData.InputButton.Left) return;
         if (zoomed && p.credit == focusIndex)
         {
-            // Credits can hold <link="https://..."> text: clicking it on the zoomed piece opens the page.
+            // Credits can hold <link="N"> text (N = index in Link Urls): clicking it on the zoomed piece opens the page.
             int link = TMP_TextUtilities.FindIntersectingLink(p.text, e.position, e.pressEventCamera);
-            if (link >= 0) { Application.OpenURL(p.text.textInfo.linkInfo[link].GetLinkID()); return; }
+            if (link >= 0)
+            {
+                string id = p.text.textInfo.linkInfo[link].GetLinkID();
+                Application.OpenURL(int.TryParse(id, out int n) && n >= 0 && n < linkUrls.Count ? linkUrls[n] : id);
+                return;
+            }
             zoomed = false;
         }
         else Focus(p.credit);
@@ -263,6 +271,13 @@ public class ShatterCredits : MonoBehaviour
         }
         var cells = Voronoi(sites, r);
         cells.Sort((a, b) => Area(b).CompareTo(Area(a)));
+        // Every credit piece is scaled to the same slot, so how readable it is depends on its shape, not its size.
+        // From the larger pieces, give the first credits the ones whose text box fills them best.
+        int pool = Mathf.Min(cells.Count, credits.Count * 2);
+        var best = cells.GetRange(0, pool);
+        best.Sort((a, b) => TextFit(b).CompareTo(TextFit(a)));
+        cells.RemoveRange(0, pool);
+        cells.InsertRange(0, best);
 #if UNITY_EDITOR
         float total = 0f;
         foreach (var c in cells) total += Area(c);
@@ -425,6 +440,16 @@ public class ShatterCredits : MonoBehaviour
             c += (u + v) * cross;
         }
         return Mathf.Abs(a) < 1e-4f ? p[0] : c / (3f * a);
+    }
+
+    // Text box area (biggest box centred on the centroid inside the bounds) relative to the piece's longest side squared.
+    static float TextFit(Vector2[] poly)
+    {
+        Vector2 c = Centroid(poly), min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+        foreach (var v in poly) { min = Vector2.Min(min, v - c); max = Vector2.Max(max, v - c); }
+        Vector2 box = 2f * Vector2.Min(-min, max), size = max - min;
+        float longest = Mathf.Max(size.x, size.y);
+        return longest > 0f ? box.x * box.y / (longest * longest) : 0f;
     }
 
     static float Area(Vector2[] p)

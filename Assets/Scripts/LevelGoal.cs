@@ -42,8 +42,20 @@ public class LevelGoal : MonoBehaviour
             }
             if (PlayerController.Instance != null) PlayerController.Instance.InputEnabled = false;
             Checkpoint.Clear(); // finished: a new run starts from the beginning
-            SceneLoader.Load(next);
+            SceneLoader.LoadWithIris(sceneOnReached, IrisPoint()); // circle closes on the two of them
         }
+    }
+
+    // Screen point between the characters inside the goal (the goal itself if there is no camera).
+    Vector2 IrisPoint()
+    {
+        Vector3 mid = transform.position;
+        if (inside.Count > 0) { mid = Vector3.zero; foreach (var c in inside) mid += c.transform.position; mid /= inside.Count; }
+        var cam = Camera.main;
+        var screen = new Vector2(Screen.width, Screen.height);
+        if (cam == null) return screen * 0.5f;
+        Vector2 p = cam.WorldToScreenPoint(mid);
+        return Vector2.Min(Vector2.Max(p, screen * 0.1f), screen * 0.9f); // keep the closing circle on screen
     }
 
     void OnTriggerExit2D(Collider2D other)

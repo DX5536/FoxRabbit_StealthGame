@@ -26,7 +26,7 @@ public class EndingCG : MonoBehaviour
     [SerializeField] Transform present;
     [SerializeField] float presentDelay = 1.2f;
     [Tooltip("How far above its resting place the present starts (world units).")]
-    [SerializeField] float dropHeight = 9f;
+    [SerializeField] float dropHeight = 13f; // the present is ~7 tall: start fully above the screen
     [SerializeField] float fallTime = 0.6f;
 
     [Header("Text & button")]
@@ -65,7 +65,17 @@ public class EndingCG : MonoBehaviour
             backButton.interactable = backButton.blocksRaycasts = false;
             if (backButton.TryGetComponent(out Button b)) b.onClick.AddListener(() => SceneLoader.Load(menuScene));
         }
-        if (present != null) PlayPresent();
+        if (present != null) StartCoroutine(PresentAfterTransition());
+    }
+
+    // The present waits off-screen until the iris has opened, so it never hangs half in view.
+    System.Collections.IEnumerator PresentAfterTransition()
+    {
+        var sr = present.GetComponent<Renderer>();
+        if (sr != null) sr.enabled = false;
+        while (SceneLoader.Busy) yield return null;
+        if (sr != null) sr.enabled = true;
+        PlayPresent();
     }
 
     void Update()

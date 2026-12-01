@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,12 +13,22 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] OptionsPanel optionsPanel;
     [Tooltip("\"Are you sure?\" prompt shown by the exit button (AskExit). Empty = exit straight away.")]
     [SerializeField] GameObject exitConfirm;
-    [Tooltip("Build index of the main menu.")]
+    [Tooltip("Main menu scene (path; must be in the build list).")]
     [SerializeField] string menuScene = "Assets/Scenes/00_Menu.unity";
+
+    [Header("Animation (unscaled time - the game is frozen)")]
+    [Tooltip("Pieces that slide in from the left one after another when the menu opens (band, title, buttons...).")]
+    [SerializeField] RectTransform[] slideIn;
+    [SerializeField] float slideDistance = 1100f;
+    [SerializeField] float slideTime = 0.35f;
+    [SerializeField] float slideStagger = 0.05f;
+    [Tooltip("Popped in when the exit prompt opens.")]
+    [SerializeField] RectTransform exitBox;
 
     public static bool IsPaused { get; private set; }
 
     bool inputBeforePause;
+    Vector2[] slideHome;
 
     void Start()
     {
@@ -49,6 +60,26 @@ public class PauseMenu : MonoBehaviour
         }
         if (exitConfirm != null) exitConfirm.SetActive(false);
         pausePanel.SetActive(true);
+        PlaySlideIn();
+    }
+
+    // Each piece shoots in from the left along the slant, a beat after the previous one.
+    void PlaySlideIn()
+    {
+        if (slideIn == null || slideIn.Length == 0) return;
+        if (slideHome == null)
+        {
+            slideHome = new Vector2[slideIn.Length];
+            for (int i = 0; i < slideIn.Length; i++) if (slideIn[i] != null) slideHome[i] = slideIn[i].anchoredPosition;
+        }
+        for (int i = 0; i < slideIn.Length; i++)
+        {
+            var rt = slideIn[i];
+            if (rt == null) continue;
+            rt.DOKill();
+            rt.anchoredPosition = slideHome[i] + Vector2.left * slideDistance;
+            rt.DOAnchorPos(slideHome[i], slideTime).SetDelay(i * slideStagger).SetEase(Ease.OutExpo).SetUpdate(true).SetLink(rt.gameObject);
+        }
     }
 
     public void Resume()
@@ -71,8 +102,14 @@ public class PauseMenu : MonoBehaviour
     /// <summary>Exit button: shows the "are you sure?" prompt (or exits straight away if there is none).</summary>
     public void AskExit()
     {
-        if (exitConfirm != null) exitConfirm.SetActive(true);
-        else MainMenu();
+        if (exitConfirm == null) { MainMenu(); return; }
+        exitConfirm.SetActive(true);
+        if (exitBox != null)
+        {
+            exitBox.DOKill();
+            exitBox.localScale = Vector3.one * 0.85f;
+            exitBox.DOScale(1f, 0.25f).SetEase(Ease.OutBack, 2f).SetUpdate(true).SetLink(exitBox.gameObject);
+        }
     }
 
     public void CancelExit()
@@ -83,7 +120,9 @@ public class PauseMenu : MonoBehaviour
     /// <summary>Hooked to OptionsPanel.onClosed.</summary>
     public void BackFromOptions()
     {
-        if (IsPaused) pausePanel.SetActive(true);
+        if (!IsPaused) return;
+        pausePanel.SetActive(true);
+        PlaySlideIn();
     }
 
     public void Restart()

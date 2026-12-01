@@ -234,6 +234,12 @@ public static partial class TestSceneBuilder
         // Only stage 1 (the enemy-free tutorial) keeps its hint signs; later ones stay in the scene, switched off.
         foreach (Transform t in level)
             if (t.name.StartsWith("Sign") && t.position.x >= 45f) t.gameObject.SetActive(false);
+
+        // Boxes standing on the ground draw over the floor's surface strip (order 1), like the characters do,
+        // so they sit ON the floor instead of looking set back behind it.
+        foreach (Transform t in level)
+            if (t.TryGetComponent(out SpriteRenderer sr) && t.TryGetComponent(out BoxCollider2D col) && Mathf.Abs(col.bounds.min.y) < 0.05f)
+                sr.sortingOrder = 2;
     }
 
     static void AddFullExtras(Context ctx)

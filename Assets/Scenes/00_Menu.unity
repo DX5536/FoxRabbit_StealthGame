@@ -3050,30 +3050,33 @@ MonoBehaviour:
   artwork: {fileID: 1686437012}
   showWhenShattered: {fileID: 1050563392}
   credits:
+  - title: 'Music: Menu & Ending'
+    body: 'Music by <link="0"><u>StudioKolomna</u></link>
+
+      from <link="1"><u>Pixabay</u></link>'
+  - title: 'Music: Gameplay'
+    body: 'Music by <link="2"><u>Mikko Virtanen</u></link>
+
+      from <link="3"><u>Pixabay</u></link>'
+  - title: Sound Effects
+    body: 'Cuelume by Daniel Belyi
+
+      <link="4"><u>MIT License</u></link>'
   - title: Quicksand Font
     body: 'Andrew Paglinawan
 
       SIL Open Font License'
-  - title: 'Music: Menu & Ending'
-    body: 'Music by <link="https://pixabay.com/users/studiokolomna-2073170/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668"><u>StudioKolomna</u></link>
-
-      from
-      <link="https://pixabay.com/music/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668"><u>Pixabay</u></link>'
   - title: Noto Serif
     body: 'Google
 
       SIL Open Font License'
-  - title: 'Music: Gameplay'
-    body: 'Music by <link="https://pixabay.com/users/aurec-54643893/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847"><u>Mikko
-      Virtanen</u></link>
-
-      from <link="https://pixabay.com/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847"><u>Pixabay</u></link>'
-  - title: Sound Effects
-    body: 'Cuelume by Daniel Belyi
-
-      <link="https://github.com/danielwh2/cuelume"><u>MIT
-      License</u></link>'
   font: {fileID: 11400000, guid: 8413d64270866d949a1ebed508679750, type: 2}
+  linkUrls:
+  - https://pixabay.com/users/studiokolomna-2073170/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668
+  - https://pixabay.com/music/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=632668
+  - https://pixabay.com/users/aurec-54643893/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847
+  - https://pixabay.com/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=584847
+  - https://github.com/danielwh2/cuelume
   glassTint: {r: 0.17, g: 0.2, b: 0.4, a: 0.92}
   debrisPieces: 5
   impactPoint: {x: 0.3, y: 0.55}

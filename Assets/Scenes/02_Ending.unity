@@ -2154,7 +2154,7 @@ MonoBehaviour:
   steamSortingOrder: 5
   present: {fileID: 1279179109}
   presentDelay: 1.2
-  dropHeight: 9
+  dropHeight: 13
   fallTime: 0.6
   lines:
   - {fileID: 298086968}
