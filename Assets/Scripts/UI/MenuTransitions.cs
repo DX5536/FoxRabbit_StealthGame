@@ -38,7 +38,8 @@ public class MenuTransitions : MonoBehaviour
     [SerializeField] ShatterCredits credits;
     [Tooltip("Picture of the open Options panel cut to the art panel's rect (Tools > FoxRabbit > Bake Options Snapshot).")]
     [SerializeField] Texture optionsSnapshot;
-    [SerializeField] float artCrossfade = 0.6f;
+    [Tooltip("Seconds the intact art takes to fade between the artwork and the Options snapshot.")]
+    [SerializeField] float crossfadeDuration = 1f;
 
     public bool OptionsOpen { get; private set; }
 
@@ -99,9 +100,8 @@ public class MenuTransitions : MonoBehaviour
         if (OptionsOpen || mendIntoOptions) return;
         if (credits != null && credits.IsShattered && optionsSnapshot != null)
         {
-            // Glass is out: mend it into the Options panel, OnMended swaps in the real one.
+            // Glass is out: mend it back into the artwork first, OnMended then fades the artwork into Options.
             mendIntoOptions = true;
-            credits.SetArt(optionsSnapshot);
             credits.Reassemble();
             return;
         }
@@ -126,12 +126,14 @@ public class MenuTransitions : MonoBehaviour
         mendIntoOptions = false;
         OptionsOpen = true;
         seq?.Kill();
-        // The mended art (above Options) shows the snapshot: fade the real panel in under it, then drop the art.
+        // The real panel waits invisible under the art panel; the artwork crossfades into its snapshot,
+        // then the real panel fades in under it and the art panel leaves.
         optionsPanel.anchoredPosition = optionsOpenPosition;
         for (int i = 0; i < staggered.Count; i++) if (staggered[i] != null) staggered[i].anchoredPosition = staggerHome[i];
         if (optionsGroup != null) optionsGroup.alpha = 0f;
         seq = DOTween.Sequence().SetLink(gameObject);
-        if (optionsGroup != null) seq.Append(optionsGroup.DOFade(1f, 0.25f));
+        Crossfade(seq, mainArt, optionsSnapshot);
+        if (optionsGroup != null) seq.Append(optionsGroup.DOFade(1f, 0.3f));
         seq.AppendCallback(() =>
         {
             artPanel.anchoredPosition = artHome + Vector2.right * artAwayDistance;
@@ -144,26 +146,39 @@ public class MenuTransitions : MonoBehaviour
         if (credits == null || credits.IsShattered || mendIntoOptions) return;
         if (!OptionsOpen || optionsSnapshot == null) { credits.Shatter(); return; }
 
-        // Options is open: the art panel comes back showing the Options snapshot, crossfades to the artwork, then breaks.
+        // Options is open: the art panel comes back as the Options snapshot (on top, so nothing jumps),
+        // the real panel fades out under it, the snapshot crossfades into the artwork, then it breaks.
         OptionsOpen = false;
         intro?.Kill(true);
         seq?.Kill();
         artPanel.anchoredPosition = artHome;
-        var art = credits.Artwork;
-        var ghost = Instantiate(art, art.transform.parent);  // snapshot on top, fading out over the real art
-        ghost.transform.SetSiblingIndex(art.transform.GetSiblingIndex() + 1);
-        ghost.texture = optionsSnapshot;
-        ghost.raycastTarget = false;
-        art.texture = mainArt;
         seq = DOTween.Sequence().SetLink(gameObject);
-        if (optionsGroup != null) seq.Insert(0f, optionsGroup.DOFade(0f, 0.2f));
-        seq.InsertCallback(0.2f, () =>
+        Crossfade(seq, optionsSnapshot, mainArt);
+        if (optionsGroup != null) seq.Insert(0f, optionsGroup.DOFade(0f, 0.3f));
+        seq.InsertCallback(0.3f, () =>
         {
             optionsPanel.anchoredPosition = optionsParked;
             if (optionsGroup != null) optionsGroup.alpha = 1f;
         });
-        seq.Insert(0.1f, ghost.DOFade(0f, artCrossfade).SetEase(Ease.InOutSine));
-        seq.InsertCallback(0.1f + artCrossfade, () => { Destroy(ghost.gameObject); credits.SetArt(mainArt); credits.Shatter(); });
+        seq.AppendCallback(credits.Shatter);
+    }
+
+    /// <summary>Appends to s: the intact art goes from one picture to the other (old fades out on top, new fades in).</summary>
+    void Crossfade(Sequence s, Texture from, Texture to)
+    {
+        var art = credits.Artwork;
+        var ghost = Instantiate(art, art.transform.parent);
+        ghost.transform.SetSiblingIndex(art.transform.GetSiblingIndex() + 1);
+        ghost.raycastTarget = false;
+        ghost.texture = from;
+        ghost.color = Color.white;
+        credits.SetArt(to);
+        art.color = new Color(1f, 1f, 1f, 0f);
+        void Cleanup() { if (ghost != null) Destroy(ghost.gameObject); art.color = Color.white; }
+        s.Append(ghost.DOFade(0f, crossfadeDuration).SetEase(Ease.InOutSine));
+        s.Join(art.DOFade(1f, crossfadeDuration).SetEase(Ease.InOutSine));
+        s.AppendCallback(Cleanup);
+        s.OnKill(Cleanup); // interrupted: never leave the ghost behind
     }
 
     public void CloseOptions()

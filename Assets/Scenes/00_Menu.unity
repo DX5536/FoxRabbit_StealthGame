@@ -1355,7 +1355,7 @@ MonoBehaviour:
   introDelay: 0.15
   credits: {fileID: 451885082}
   optionsSnapshot: {fileID: 2800000, guid: 9b3acc077c421c849874336de0177d56, type: 3}
-  artCrossfade: 0.6
+  crossfadeDuration: 1
 --- !u!1 &186443332
 GameObject:
   m_ObjectHideFlags: 0
@@ -3862,7 +3862,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 586892146}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -3906,7 +3906,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonJuice
   label: {fileID: 514700330}
-  hoverColor: {r: 0.62, g: 0.08, b: 0.1, a: 1}
+  hoverColor: {r: 1, g: 0.75686276, b: 0.02745098, a: 1}
   hoverScale: 1.08
   pressScale: 0.94
   underline: {fileID: 481885866}
@@ -4169,7 +4169,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 622397329}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -4213,7 +4213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonJuice
   label: {fileID: 934492845}
-  hoverColor: {r: 0.62, g: 0.08, b: 0.1, a: 1}
+  hoverColor: {r: 1, g: 0.75686276, b: 0.02745098, a: 1}
   hoverScale: 1.08
   pressScale: 0.94
   underline: {fileID: 274262038}
@@ -4534,7 +4534,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 677338611}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -4578,7 +4578,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonJuice
   label: {fileID: 964102987}
-  hoverColor: {r: 0.62, g: 0.08, b: 0.1, a: 1}
+  hoverColor: {r: 1, g: 0.75686276, b: 0.02745098, a: 1}
   hoverScale: 1.08
   pressScale: 0.94
   underline: {fileID: 509799032}
@@ -12314,7 +12314,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 775, y: 75}
+  m_AnchoredPosition: {x: 835, y: 60}
   m_SizeDelta: {x: 780, y: 330}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1978114039
