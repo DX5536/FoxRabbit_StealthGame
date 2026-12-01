@@ -103,7 +103,7 @@ public class EnemyDoze : MonoBehaviour
     {
         IsAsleep = true;
         warned = false;
-        timer = Range(sleepTime);
+        timer = Range(sleepTime) * Difficulty.DozeSleepTime;
         zTimer = 0.2f;
         if (paper != null) paper.ForceAction = false;
         coneTween?.Kill();

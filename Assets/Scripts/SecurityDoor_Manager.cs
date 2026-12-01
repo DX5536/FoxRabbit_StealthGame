@@ -134,7 +134,7 @@ public class SecurityDoor_Manager : DoorBase
         }
 
         // Timed: open (or restart the timer if already open)
-        TimeLeft = profile.openTime;
+        TimeLeft = profile.openTime * Difficulty.DoorOpenTime;
         warned = false;
         countdownPulse?.Kill();
         if (countdownText != null) countdownText.transform.localScale = Vector3.one;
