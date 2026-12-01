@@ -81,3 +81,15 @@ MonoBehaviour:
     clip: {fileID: 0}
     volume: 1
     pitchVariation: 0
+  - name: hover
+    clip: {fileID: 8300000, guid: b2a8fd08455069f44a2068575702209d, type: 3}
+    volume: 0.35
+    pitchVariation: 0.05
+  - name: sticker_rip
+    clip: {fileID: 8300000, guid: efc5840e1519daf428e4b8ab6e41a993, type: 3}
+    volume: 0.8
+    pitchVariation: 0.08
+  - name: claw
+    clip: {fileID: 8300000, guid: efc5840e1519daf428e4b8ab6e41a993, type: 3}
+    volume: 0.4
+    pitchVariation: 0.15

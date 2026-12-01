@@ -22,6 +22,8 @@ public class SoundManager : MonoBehaviour
     [SerializeField] string sceneBGM = "";
     [Tooltip("Sound name played by every UI Button.")]
     [SerializeField] string clickSound = "click";
+    [Tooltip("Sound name played when the pointer moves onto any UI control.")]
+    [SerializeField] string hoverSound = "hover";
     [SerializeField] bool clickOnAllButtons = true;
 
     [Header("Volume (slider 0-1 maps to these maxima)")]
@@ -78,6 +80,7 @@ public class SoundManager : MonoBehaviour
     public void PlaySFX(string soundName) => Main.PlayEntry(soundName);
     public void PlaySFX(AudioClip clip) { if (clip != null) Main.sfx.PlayOneShot(clip, Main.sfxMaxVolume * Main.SfxVolume01); }
     public void PlayClick() => PlaySFX(clickSound);
+    public void PlayHover() => PlaySFX(hoverSound);
 
     /// <summary>Crossfade to a library BGM. Same track again = keeps playing.</summary>
     public void PlayBGM(string soundName)
@@ -140,5 +143,7 @@ public class SoundManager : MonoBehaviour
         if (!clickOnAllButtons) return;
         foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (button.gameObject.scene == scene) button.onClick.AddListener(PlayClick);
+        foreach (var control in FindObjectsByType<Selectable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (control.gameObject.scene == scene && !control.TryGetComponent<UIHoverSound>(out _)) control.gameObject.AddComponent<UIHoverSound>();
     }
 }

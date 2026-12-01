@@ -22,7 +22,7 @@ public static partial class TestSceneBuilder
     internal const string AssetFolder = "Assets/Scenes/TestLevel_Assets";
     const string GroundLayer = "Ground";
     /// <summary>Gameplay camera half-height (units): 10 units tall, so a 1.9-unit character fills about a fifth of the screen.</summary>
-    internal const float CameraSize = 5f;
+    internal const float CameraSize = 4.2f; // view 8.4 tall: the camera follows up and down inside the level bounds
 
     internal static Sprite square;
     internal static Sprite capsule;
@@ -95,7 +95,7 @@ public static partial class TestSceneBuilder
         composer.Lookahead.Smoothing = 8f;
         composer.Lookahead.IgnoreY = true;
         var comp = composer.Composition;
-        comp.ScreenPosition = new Vector2(0f, -0.1f);
+        comp.ScreenPosition = new Vector2(0f, -0.2f); // -Y = higher on screen: player above centre, guards on the floor below stay in view
         comp.DeadZone.Enabled = true;
         comp.DeadZone.Size = new Vector2(0.1f, 0.15f);
         composer.Composition = comp;
@@ -464,16 +464,7 @@ public static partial class TestSceneBuilder
         scaler.referenceResolution = new Vector2(1920, 1080);
         canvasGo.AddComponent<GraphicRaycaster>();
 
-        var help = new GameObject("Controls");
-        help.transform.SetParent(canvasGo.transform, false);
-        var text = help.AddComponent<TextMeshProUGUI>();
-        text.text = "<b>Controls</b>\nA/D move   Space jump   Shift sprint\nTab switch   F ability   E interact   C suitcase\nEsc pause / restart from checkpoint";
-        text.fontSize = 28;
-        text.color = new Color(1, 1, 1, 0.85f);
-        var rt = text.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(30, -30);
-        rt.sizeDelta = new Vector2(700, 140);
+        // No controls overlay: they are listed in Options and on the itch page.
 
         // Speedrun timer (top right), shown only when Options > Timer is on.
         var timerGo = new GameObject("SpeedrunTimer", typeof(RectTransform));

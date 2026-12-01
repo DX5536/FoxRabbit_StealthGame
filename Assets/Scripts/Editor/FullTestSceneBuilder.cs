@@ -235,10 +235,11 @@ public static partial class TestSceneBuilder
         foreach (Transform t in level)
             if (t.name.StartsWith("Sign") && t.position.x >= 45f) t.gameObject.SetActive(false);
 
-        // Boxes standing on the ground draw over the floor's surface strip (order 1), like the characters do,
-        // so they sit ON the floor instead of looking set back behind it.
+        // Boxes standing on a floor (ground or upper storey) draw over the floor's surface strip (order 1), like the
+        // characters do, so they sit ON the floor instead of looking set back behind it.
         foreach (Transform t in level)
-            if (t.TryGetComponent(out SpriteRenderer sr) && t.TryGetComponent(out BoxCollider2D col) && Mathf.Abs(col.bounds.min.y) < 0.05f)
+            if (t.TryGetComponent(out SpriteRenderer sr) && t.TryGetComponent(out BoxCollider2D col)
+                && (Mathf.Abs(col.bounds.min.y) < 0.05f || t.name.StartsWith("Box") || t.name.StartsWith("Crate")))
                 sr.sortingOrder = 2;
     }
 

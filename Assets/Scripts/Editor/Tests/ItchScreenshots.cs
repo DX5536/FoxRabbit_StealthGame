@@ -59,7 +59,7 @@ public class ItchScreenshots
 
         var menu = Object.FindFirstObjectByType<MenuController>();
         menu.OpenOptions();
-        yield return Wait(1.3f);
+        yield return Wait(1.6f); // claws rake in one by one, then the panel jolts
         yield return Shot("04_options");
 
         menu.ShowMain();

@@ -105,6 +105,10 @@ public static class SceneLoader
         var canvas = go.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 5000;
+        var scaler = go.AddComponent<CanvasScaler>(); // same as every other canvas in the game
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
         go.AddComponent<GraphicRaycaster>();
 
         // The fade has its own CanvasGroup, so fading it never hides the iris next to it.

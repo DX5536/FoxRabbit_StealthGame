@@ -255,6 +255,7 @@ public class StickerPeelManager : MonoBehaviour,
     private void FinishPeel(Vector2 releaseScreenPos)
     {
         peeled = true;
+        if (SoundManager.Instance != null) SoundManager.Instance.PlaySFX("sticker_rip");
 
         // Fly off: keep travelling away from the residue in the direction of the pull, then vanish.
         Vector2 flyDirection = (LocalPoint(releaseScreenPos) - grabLocalPos).normalized;
