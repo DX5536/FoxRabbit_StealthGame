@@ -51,8 +51,7 @@ public class Teleportation_Manager : CharacterAbility
     [Header("Carry Icon (other characters)")]
     [Tooltip("A small copy of the suitcase shown on a character who carries one (Pricilla shows it on her bars instead).")]
     [SerializeField] float carryIconHeight = 0.45f;
-    [Tooltip("Where the carried-suitcase icon sits, relative to the carrier's ability icon (Tetra's hourglass).
-Without one, relative to the character.")]
+    [Tooltip("Where the carried-suitcase icon sits, relative to the carrier's ability icon (Tetra's hourglass).\nWithout one, relative to the character.")]
     [SerializeField] Vector2 carryIconOffset = new Vector2(0.45f, 0f);
 
     [Header("Suitcase Events")]
