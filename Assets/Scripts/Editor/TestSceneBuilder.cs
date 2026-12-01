@@ -44,7 +44,7 @@ public static partial class TestSceneBuilder
     [MenuItem("Tools/FoxRabbit/Build Test Scene")]
     public static void Build() => BuildScene(ScenePath, BuildLevel, null, new Vector2(-2f, 1f), new Vector2(-0.8f, 1f));
 
-    internal static void BuildScene(string scenePath, System.Action buildLevel, System.Action<Context> extras, Vector2 tetraPos, Vector2 pricillaPos)
+    internal static void BuildScene(string scenePath, System.Action buildLevel, System.Action<Context> extras, Vector2 tetraPos, Vector2 pricillaPos, bool debugButtons = true)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if (File.Exists(scenePath) &&
@@ -161,7 +161,7 @@ public static partial class TestSceneBuilder
         vcamGo.transform.position = new Vector3(tetraPos.x, tetraPos.y, -10f);
 
         // ---------- UI ----------
-        BuildUI(glass, filter);
+        BuildUI(glass, filter, debugButtons);
 
         extras?.Invoke(new Context { camera = cam, vcam = vcam, filter = filter, glass = glass, tetra = tetra, pricilla = pricilla });
 
@@ -448,7 +448,8 @@ public static partial class TestSceneBuilder
 
     #region UI
 
-    static void BuildUI(GlassBreakFilter glass, TimeStopFilter_Manager filter)
+    /// <summary>debugButtons: the Glass Break / Filter test buttons (off for shippable levels).</summary>
+    static void BuildUI(GlassBreakFilter glass, TimeStopFilter_Manager filter, bool debugButtons)
     {
         var es = new GameObject("EventSystem");
         es.AddComponent<EventSystem>();
@@ -473,6 +474,7 @@ public static partial class TestSceneBuilder
         rt.anchoredPosition = new Vector2(30, -30);
         rt.sizeDelta = new Vector2(700, 140);
 
+        if (!debugButtons) return;
         CreateButton(canvasGo.transform, "DEBUG_GlassBreak", "Glass Break (2s)", new Vector2(-30, -30), b =>
             UnityEventTools.AddFloatPersistentListener(b.onClick, glass.BreakFor, 2f));
         CreateButton(canvasGo.transform, "DEBUG_TimeStopFilter", "Filter Only (3s)", new Vector2(-30, -110), b =>

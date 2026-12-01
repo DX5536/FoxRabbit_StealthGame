@@ -24,7 +24,7 @@ public static partial class TestSceneBuilder
     public static void BuildFull()
     {
         // Tetra on the lower floor, Pricilla on the upper floor: apart at the start, together from Checkpoint 1.
-        BuildScene(FullScenePath, BuildFullLevel, AddFullExtras, new Vector2(3f, 1f), new Vector2(3f, 6f));
+        BuildScene(FullScenePath, BuildFullLevel, AddFullExtras, new Vector2(3f, 1f), new Vector2(3f, 6f), debugButtons: false);
     }
 
     static void BuildFullLevel()

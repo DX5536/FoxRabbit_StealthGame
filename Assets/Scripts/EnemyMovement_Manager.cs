@@ -290,6 +290,7 @@ public class EnemyMovement_Manager : MonoBehaviour
             if (frozen) sequence.Pause();
             else sequence.Play();
         }
+        if (paper != null) paper.enabled = !frozen; // hold the exact pose while time is stopped
         if (frozen) onFrozen?.Invoke();
         else onUnfrozen?.Invoke();
     }

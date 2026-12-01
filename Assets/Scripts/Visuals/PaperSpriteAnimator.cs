@@ -23,6 +23,8 @@ public class PaperSpriteAnimator : MonoBehaviour
     [SerializeField] bool alternateWhenWalking = true;
     [Tooltip("Seconds each pose stays on screen while walking (lower = faster Stand / Action swaps).")]
     [Min(0.02f)] [SerializeField] float walkPoseSwitchTime = 0.15f;
+    [Tooltip("Speed (units/s) the switch time above is tuned for. Slower walkers swap poses more slowly, so legs match the ground they cover.")]
+    [Min(0.1f)] [SerializeField] float poseReferenceSpeed = 5f;
     [Tooltip("Tick if the art is drawn facing left.")]
     [SerializeField] bool artFacesLeft = false;
 
@@ -138,7 +140,8 @@ public class PaperSpriteAnimator : MonoBehaviour
         // Walking: Stand / Action swap every Walk Pose Switch Time. Mid-air: hold Action (also a straight-up jump).
         if (IsMoving && grounded)
         {
-            poseTimer += dt;
+            // Mid-air steering has no ground speed; keep the tuned rate there.
+            poseTimer += grounded ? dt * Mathf.Clamp(speed / poseReferenceSpeed, 0.25f, 2f) : dt;
             if (poseTimer >= walkPoseSwitchTime) { poseTimer -= walkPoseSwitchTime; actionPose = !actionPose; }
         }
         else { poseTimer = 0f; actionPose = true; }
