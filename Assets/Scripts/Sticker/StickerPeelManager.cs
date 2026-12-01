@@ -110,8 +110,11 @@ public class StickerPeelManager : MonoBehaviour,
         }
         else
         {
-            // In case the effect needs to be applied on newspaper or non-glue surfaces, the residue image can be disabled entirely.
-            residueImage.enabled = false;
+            // In case the effect needs to be applied on newspaper or non-glue surfaces, the residue is hidden -
+            // but the Image stays enabled and raycastable: it is the sticker's hit area (clicks on the child bubble up here).
+            residueImage.enabled = true;
+            residueImage.raycastTarget = true;
+            residueImage.color = Color.clear;
         }
     }
 

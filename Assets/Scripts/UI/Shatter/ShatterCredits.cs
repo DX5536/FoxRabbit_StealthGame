@@ -81,6 +81,14 @@ public class ShatterCredits : MonoBehaviour
 
     RectTransform Rt => (RectTransform)transform;
     public bool IsShattered => target > 0.5f;
+    public RawImage Artwork => artwork;
+
+    /// <summary>Show another picture on the intact art and on every glass piece (e.g. a snapshot of the Options panel).</summary>
+    public void SetArt(Texture tex)
+    {
+        if (artwork != null) artwork.texture = tex;
+        foreach (var p in pieces) p.g.Texture = tex;
+    }
 
     void Awake()
     {

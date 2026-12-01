@@ -21,6 +21,9 @@ public class GlassShard : MaskableGraphic, ICanvasRaycastFilter, IPointerEnterHa
 
     public override Texture mainTexture => texture != null ? texture : s_WhiteTexture;
 
+    /// <summary>Swap the picture on the glass (same UVs - the new texture must have the same aspect).</summary>
+    public Texture Texture { get => texture; set { texture = value; SetMaterialDirty(); } }
+
     /// <summary>0 = plain art (pieces look seamless), 1 = bright glass edges.</summary>
     public float EdgeGlow
     {

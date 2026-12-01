@@ -4,8 +4,10 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Rose petals drifting down over the menu (the phantom thief's calling card). Pure uGUI: a pool of petal Images
-/// that fall, sway, spin and tumble (X scale flips like a turning petal), spawned in a burst that thins out.
-/// Put it on a full-screen RectTransform; it never blocks clicks. Play() starts a shower (also on enable).
+/// that fall, sway, spin and tumble (X scale flips like a turning petal).
+/// Two phases: a heavy, fast burst on this object (put it in front of the letter), then - once the letter swings back
+/// to the right - a gentle, endless drizzle on Back Layer (a full-screen RectTransform behind the letter).
+/// It never blocks clicks. Play() starts it (also on enable).
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
 public class PetalShower : MonoBehaviour
@@ -15,9 +17,17 @@ public class PetalShower : MonoBehaviour
     [SerializeField] Color[] colors = { new Color(0.62f, 0.04f, 0.1f), new Color(0.78f, 0.08f, 0.16f), new Color(0.5f, 0.02f, 0.08f), new Color(0.85f, 0.2f, 0.26f) };
     [SerializeField] bool playOnEnable = true;
     [SerializeField] float startDelay = 0.2f;
-    [Tooltip("Seconds the shower keeps spawning; it is densest at the start and thins out.")]
-    [SerializeField] float showerDuration = 4f;
-    [SerializeField] int petalCount = 60;
+    [Header("Burst (in front)")]
+    [Tooltip("Seconds of heavy shower in front. Default ends as LetterDrop's letter turns back right (0.3s + 42% of 3.4s).")]
+    [SerializeField] float burstDuration = 1.5f;
+    [SerializeField] float burstPerSecond = 40f;
+    [SerializeField] float burstSpeedMultiplier = 1.7f;
+    [Header("Gentle (behind)")]
+    [Tooltip("Full-screen RectTransform behind the letter. Empty = the gentle petals stay on this object.")]
+    [SerializeField] RectTransform backLayer;
+    [SerializeField] float gentlePerSecond = 3f;
+    [SerializeField] float gentleSpeedMultiplier = 0.55f;
+    [Header("Petal")]
     [SerializeField] Vector2 sizeRange = new Vector2(26f, 54f);
     [SerializeField] Vector2 fallSpeedRange = new Vector2(160f, 300f);
     [Tooltip("Sideways drift of the whole shower (wind), units / second.")]
@@ -29,7 +39,6 @@ public class PetalShower : MonoBehaviour
     readonly List<Petal> pool = new List<Petal>();
     RectTransform area;
     float clock, spawnAcc;
-    int spawned;
     bool playing;
 
     void Awake() => area = (RectTransform)transform;
@@ -39,26 +48,22 @@ public class PetalShower : MonoBehaviour
     public void Play()
     {
         clock = -startDelay;
-        spawned = 0;
         spawnAcc = 0f;
         playing = true;
     }
 
     void Update()
     {
-        float dt = Time.unscaledDeltaTime;
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); // a long load frame must not skip the burst or dump petals at once
         if (playing)
         {
             clock += dt;
-            if (clock >= 0f && spawned < petalCount)
+            if (clock >= 0f)
             {
-                // Spawn rate falls off over the shower: a burst first, then a few stragglers.
-                float u = Mathf.Clamp01(clock / Mathf.Max(0.1f, showerDuration));
-                float rate = petalCount / Mathf.Max(0.1f, showerDuration) * 2f * (1f - u);
-                spawnAcc += rate * dt;
-                while (spawnAcc >= 1f && spawned < petalCount) { spawnAcc -= 1f; Spawn(); spawned++; }
+                bool burst = clock < burstDuration;
+                spawnAcc += (burst ? burstPerSecond : gentlePerSecond) * dt;
+                while (spawnAcc >= 1f) { spawnAcc -= 1f; Spawn(burst); }
             }
-            if (clock > showerDuration && !AnyAlive()) playing = false;
         }
 
         Rect r = area.rect;
@@ -79,7 +84,7 @@ public class PetalShower : MonoBehaviour
         }
     }
 
-    void Spawn()
+    void Spawn(bool burst)
     {
         Petal p = null;
         foreach (var q in pool) if (!q.alive) { p = q; break; }
@@ -87,19 +92,19 @@ public class PetalShower : MonoBehaviour
         {
             var go = new GameObject("Petal", typeof(RectTransform));
             go.layer = gameObject.layer;
-            go.transform.SetParent(transform, false);
             var img = go.AddComponent<Image>();
             img.sprite = petal;
             img.raycastTarget = false;
             p = new Petal { rt = (RectTransform)go.transform, img = img };
             pool.Add(p);
         }
+        p.rt.SetParent(burst || backLayer == null ? transform : backLayer, false); // same full-screen rect, so positions carry over
         Rect r = area.rect;
         p.size = Random.Range(sizeRange.x, sizeRange.y);
         p.rt.sizeDelta = new Vector2(p.size, p.size * 1.25f);
         p.rt.anchoredPosition = new Vector2(Random.Range(r.xMin, r.xMax + 200f), r.yMax + p.size);
         p.rt.localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
-        p.speed = Random.Range(fallSpeedRange.x, fallSpeedRange.y);
+        p.speed = Random.Range(fallSpeedRange.x, fallSpeedRange.y) * (burst ? burstSpeedMultiplier : gentleSpeedMultiplier);
         p.swayPhase = Random.Range(0f, Mathf.PI * 2f);
         p.swayRate = Random.Range(1.5f, 3f);
         p.spin = Random.Range(-140f, 140f);
@@ -110,11 +115,5 @@ public class PetalShower : MonoBehaviour
         p.img.color = col;
         p.alive = true;
         p.rt.gameObject.SetActive(true);
-    }
-
-    bool AnyAlive()
-    {
-        foreach (var p in pool) if (p.alive) return true;
-        return false;
     }
 }
