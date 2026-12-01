@@ -20,7 +20,7 @@ public static partial class TestSceneBuilder
         residue.type = Image.Type.Simple;
 
         // Child = the sticker that gets peeled
-        var sticker = UIPanel("StickerIMG", residue.transform, Vector2.zero, new Vector2(380, 220), new Color(1f, 0.82f, 0.3f));
+        var sticker = UIPanel("StickerIMG", residue.transform, Vector2.zero, new Vector2(380, 220), Color.white); // untinted: the heart art keeps its own red
         sticker.sprite = sprite;
         sticker.type = Image.Type.Simple; // the curl mesh only supports Simple images
         sticker.gameObject.AddComponent<StickerCurlEffect>();

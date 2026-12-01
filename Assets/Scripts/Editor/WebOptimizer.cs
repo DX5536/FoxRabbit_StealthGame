@@ -51,4 +51,17 @@ public static class WebOptimizer
 #endif
         );
     }
+
+    /// <summary>Quick web builds while testing: skips link-time optimisation (minutes) and uses Gzip instead of Brotli.
+    /// The download gets a few MB bigger. Run Apply Web Release Settings again before uploading to itch.</summary>
+    [MenuItem("Tools/FoxRabbit/Apply Web Test Settings (fast build)")]
+    public static void Fast()
+    {
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+#if UNITY_WEBGL
+        UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.BuildTimes;
+#endif
+        AssetDatabase.SaveAssets();
+        Debug.Log("[WebOptimizer] Web test settings: Gzip, Shorter Build Time. Use Apply Web Release Settings before uploading.");
+    }
 }

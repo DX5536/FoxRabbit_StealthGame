@@ -1348,6 +1348,9 @@ MonoBehaviour:
   - {fileID: 1738598452}
   staggerFrom: {x: -380, y: -1200}
   staggerDelay: 0.07
+  clawDelay: 0.11
+  clawTime: 0.26
+  clawSound: claw
   playIntro: 1
   introStreaks:
   - {fileID: 1765787505}
@@ -10607,7 +10610,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.82, b: 0.3, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
