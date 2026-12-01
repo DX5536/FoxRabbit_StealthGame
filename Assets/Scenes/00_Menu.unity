@@ -1175,7 +1175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7449b855f7bcd9a468bd590bca50806b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuController
-  startScene: Assets/Scenes/01_GameLevel.unity
+  startScene: Assets/Scenes/01_Intro.unity
   onOpenOptions:
     m_PersistentCalls:
       m_Calls:

@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// Both characters reach the goal: the iris closes, 02_Ending loads, the iris opens, and only then does the present drop.
+/// Both characters reach the goal: the iris closes, 03_Ending loads, the iris opens, and only then does the present drop.
 /// </summary>
 public class EndingTransitionTests
 {
@@ -19,7 +19,7 @@ public class EndingTransitionTests
         if (EditorSceneManager.GetActiveScene().isDirty) Assert.Inconclusive("Save the open scene first.");
         runInBackground = PlayerSettings.runInBackground;
         PlayerSettings.runInBackground = true;
-        EditorSceneManager.OpenScene("Assets/Scenes/01_GameLevel.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/02_GameLevel.unity");
         yield return new EnterPlayMode();
     }
 
@@ -42,8 +42,8 @@ public class EndingTransitionTests
 
         yield return new WaitForSecondsRealtime(0.5f);
         float waited = 0f;
-        while (SceneManager.GetActiveScene().name != "02_Ending" && waited < 5f) { waited += Time.unscaledDeltaTime; yield return null; }
-        Assert.AreEqual("02_Ending", SceneManager.GetActiveScene().name);
+        while (SceneManager.GetActiveScene().name != "03_Ending" && waited < 5f) { waited += Time.unscaledDeltaTime; yield return null; }
+        Assert.AreEqual("03_Ending", SceneManager.GetActiveScene().name);
 
         var present = GameObject.Find("EndingPresent").GetComponent<Renderer>();
         yield return null;

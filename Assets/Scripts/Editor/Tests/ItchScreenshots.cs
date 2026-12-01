@@ -69,7 +69,7 @@ public class ItchScreenshots
         yield return Shot("05_credits_glass");
 
         // --- Gameplay (guards can't end the run while posing) ---
-        SceneManager.LoadScene("Assets/Scenes/01_GameLevel.unity");
+        SceneManager.LoadScene("Assets/Scenes/02_GameLevel.unity");
         yield return Wait(0.5f);
         foreach (var v in Object.FindObjectsByType<EnemyVision_Manager>(FindObjectsSortMode.None))
             typeof(EnemyVision_Manager).GetField("triggerGameOver", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(v, false);
@@ -130,7 +130,7 @@ public class ItchScreenshots
 
     // World first (main camera), then the overlay UI on its own transparent layer, composited on top - the same order
     // the game draws them. Doesn't depend on the Game view being drawn, so it works with the editor in the background.
-    static IEnumerator Shot(string name)
+    internal static IEnumerator Shot(string name)
     {
         yield return new WaitForEndOfFrame();
         const int W = 1920, H = 1080;

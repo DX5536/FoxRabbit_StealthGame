@@ -7,8 +7,8 @@ using UnityEngine.Events;
 /// </summary>
 public class MenuController : MonoBehaviour
 {
-    [Tooltip("First game scene (path; must be in File > Build Profiles).")]
-    [SerializeField] string startScene = "Assets/Scenes/01_GameLevel.unity";
+    [Tooltip("First scene after the menu (path; must be in File > Build Profiles): the intro comic.")]
+    [SerializeField] string startScene = "Assets/Scenes/01_Intro.unity";
 
     [Header("Hook your tweens here")]
     public UnityEvent onOpenOptions = new UnityEvent();

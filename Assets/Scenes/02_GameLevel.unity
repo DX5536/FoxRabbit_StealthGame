@@ -28072,7 +28072,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelGoal
   message: You made it out unseen.
   requireBothCharacters: 1
-  sceneOnReached: Assets/Scenes/02_Ending.unity
+  sceneOnReached: Assets/Scenes/03_Ending.unity
   onReached:
     m_PersistentCalls:
       m_Calls:

@@ -8,12 +8,12 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 /// <summary>
-/// The level's teamwork rules, checked in the real 01_GameLevel: one character alone must not save a checkpoint
+/// The level's teamwork rules, checked in the real 02_GameLevel: one character alone must not save a checkpoint
 /// or finish the level. (Window > General > Test Runner > EditMode; it enters Play mode by itself.)
 /// </summary>
 public class CoopRulesTests
 {
-    const string LevelPath = "Assets/Scenes/01_GameLevel.unity";
+    const string LevelPath = "Assets/Scenes/02_GameLevel.unity";
     bool runInBackground;
 
     [UnitySetUp]
