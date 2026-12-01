@@ -233,6 +233,8 @@ public static partial class TestSceneBuilder
 
     static void AddFullExtras(Context ctx)
     {
+        // Side-scroller camera: never shows past the outer walls, under the ground or over the ceiling.
+        ConfineCamera(ctx.vcam, Rect.MinMaxRect(-1.5f, -1.5f, 302f, CeilingBottom + 0.5f)); // bottom = the outer walls' foot
         new GameObject("GameOver_Manager").AddComponent<GameOver_Manager>();
         new GameObject("CircuitView_Manager").AddComponent<CircuitView_Manager>();
         AddGameSystems(ctx); // SoundManager + sounds, Pause menu
@@ -264,6 +266,21 @@ public static partial class TestSceneBuilder
             sr.sprite = square;
             sr.color = new Color(0.75f, 0.75f, 0.78f);
         }
+    }
+
+    /// <summary>
+    /// "CameraBounds": a trigger rectangle on Ignore Raycast (so guards' sight and ground checks never hit it) that a
+    /// CinemachineConfiner2D on the follow camera keeps the view inside. The level must be at least one screen tall.
+    /// </summary>
+    internal static void ConfineCamera(Unity.Cinemachine.CinemachineCamera vcam, Rect bounds)
+    {
+        var go = new GameObject("CameraBounds") { layer = 2 }; // Ignore Raycast
+        var poly = go.AddComponent<PolygonCollider2D>();
+        poly.isTrigger = true;
+        poly.points = new[] { new Vector2(bounds.xMin, bounds.yMin), new Vector2(bounds.xMax, bounds.yMin), new Vector2(bounds.xMax, bounds.yMax), new Vector2(bounds.xMin, bounds.yMax) };
+        if (!vcam.TryGetComponent(out Unity.Cinemachine.CinemachineConfiner2D confiner)) confiner = vcam.gameObject.AddComponent<Unity.Cinemachine.CinemachineConfiner2D>();
+        confiner.BoundingShape2D = poly;
+        confiner.Damping = 0.2f;
     }
 
     /// <summary>Grey wall piece from fromY to toY (e.g. above a door, so nobody jumps over it).</summary>

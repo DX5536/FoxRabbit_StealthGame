@@ -302,7 +302,8 @@ public static partial class TestSceneBuilder
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = bg;
         sr.sortingOrder = -1000;
-        float scale = CameraSize * 2f * 1.05f / bg.bounds.size.y; // a little margin so the edges never show
+        // Cover the view up to 21:9 (2.4:1) with a little margin, so the edges never show on wide screens either.
+        float scale = Mathf.Max(CameraSize * 2f / bg.bounds.size.y, CameraSize * 2f * 2.4f / bg.bounds.size.x) * 1.05f;
         go.transform.localScale = new Vector3(scale, scale, 1f);
     }
 
