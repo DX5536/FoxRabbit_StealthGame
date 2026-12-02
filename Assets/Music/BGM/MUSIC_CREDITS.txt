@@ -1,0 +1,9 @@
+BGM_Game_Aurec_Jazz.ogg (gameplay)
+Music by Mikko Virtanen (https://pixabay.com/users/aurec-54643893/) from Pixabay (https://pixabay.com/)
+Source track id 584847. Trimmed to 0.51s - 109.68s (a downbeat before the outro) so it loops.
+
+BGM_Menu_StudioKolomna_JazzUpbeat.ogg (main menu + ending)
+Music by StudioKolomna (https://pixabay.com/users/studiokolomna-2073170/) from Pixabay (https://pixabay.com/music/)
+Source track id 632668. Trimmed to 0.735s - 133.445s (a downbeat before the final chord) so it loops.
+
+Pixabay Content License: https://pixabay.com/service/license-summary/

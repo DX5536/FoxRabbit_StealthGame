@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <style>
+      /* The game always fills the page (e.g. the itch.io embed frame) at 16:9, letterboxed in black. */
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      #unity-canvas {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: min(100vw, 177.7778vh); height: min(100vh, 56.25vw);
+        background: #000; display: block; outline: none;
+      }
+      #loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; }
+      #bar { height: 6px; background: #333; }
+      #fill { height: 100%; width: 0; background: #2c4385; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading"><div id="bar"><div id="fill"></div></div></div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      // Keyboard goes to the game, not the itch page (Space would otherwise scroll it).
+      canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+      createUnityInstance(canvas, {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+        memoryUrl: "Build/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      }, function (progress) {
+        document.querySelector("#fill").style.width = 100 * progress + "%";
+      }).then(function () {
+        document.querySelector("#loading").remove();
+        canvas.focus();
+      }).catch(function (message) {
+        alert(message);
+      });
+    </script>
+  </body>
+</html>
