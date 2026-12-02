@@ -86,10 +86,10 @@ MonoBehaviour:
     volume: 0.35
     pitchVariation: 0.05
   - name: sticker_rip
-    clip: {fileID: 8300000, guid: efc5840e1519daf428e4b8ab6e41a993, type: 3}
-    volume: 0.8
-    pitchVariation: 0.08
+    clip: {fileID: 8300000, guid: 44373d06d21f3504a97dad13cce76653, type: 3}
+    volume: 0.55
+    pitchVariation: 0.06
   - name: claw
-    clip: {fileID: 8300000, guid: efc5840e1519daf428e4b8ab6e41a993, type: 3}
-    volume: 0.4
-    pitchVariation: 0.15
+    clip: {fileID: 8300000, guid: 5015958b8b7b5024b8517a8994ef279d, type: 3}
+    volume: 0.3
+    pitchVariation: 0.08
