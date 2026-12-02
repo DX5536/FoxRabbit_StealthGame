@@ -114,7 +114,8 @@ public static partial class TestSceneBuilder
         CreateGuard("Helix_2A", enemies, new Vector2(59.5f, 1f), new[] { 56f, 63f }, guardVision, -8f);
         Label("Sign_2A", level, new Vector2(59.5f, 7f), "Helix walks the same route every time.\nThe platforms above her block her view.");
 
-        Solid("Crate_2B", level, new Vector2(80f, 0.6f), new Vector2(1.2f, 1.2f), cover);             // x 79.4-80.6, top 1.2
+        // 1.6 clear of the ledge: wider than a character, so one standing beside the crate is not under the ledge and can jump.
+        Solid("Crate_2B", level, new Vector2(79.3f, 0.6f), new Vector2(1.2f, 1.2f), cover);           // x 78.7-79.9, top 1.2
         Solid("Closet_Ledge", level, new Vector2(84.5f, 2.5f), new Vector2(6f, 0.5f), step);          // x 81.5-87.5, top 2.75
         Solid("Closet_WallR", level, new Vector2(87.25f, 4.25f), new Vector2(0.5f, 3f), grey, true);  // y 2.75-5.75
         Solid("Closet_Roof", level, new Vector2(85.5f, 6f), new Vector2(4f, 0.5f), grey, true);       // x 83.5-87.5
@@ -197,7 +198,8 @@ public static partial class TestSceneBuilder
         Solid("Stair_6B", level, new Vector2(255.5f, 2.95f), new Vector2(3f, 0.5f), step);            // x 254-257, top 3.2
         // Eirene now guards the purple terminal (her right look covers it and the stairs). Tetra's one time stop
         // must cover her AND the 1s door, so it can't be spent earlier; Pricilla waits on the roof or in a suitcase.
-        Solid("Roof_6", level, new Vector2(264.25f, 3.2f), new Vector2(11.5f, 0.5f), step);           // x 258.5-270, top 3.45
+        // Ends 1.6 before Stair_6C: at the terminal you must be able to stand clear of the roof to jump onto the stair.
+        Solid("Roof_6", level, new Vector2(263.95f, 3.2f), new Vector2(10.9f, 0.5f), step);           // x 258.5-269.4, top 3.45
         CreateStationGuard("Eirene_6", enemies, new Vector2(266f, 1f), guardVision, -8f, false);
         var purple = CreateRemoteDoor("TimedDoor_6", "Purple Door", doors, new Vector2(279f, 4.8f), SecurityDoor_Manager.DoorType.Timed, oneSecond, TerminalTint(3));
         CreateTerminal("Terminal_6", "Purple Terminal", doors, new Vector2(269.5f, 0f), 3, out _, purple);

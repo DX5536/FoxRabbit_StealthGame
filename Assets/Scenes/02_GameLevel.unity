@@ -7571,7 +7571,7 @@ Transform:
   m_GameObject: {fileID: 540027400}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 264.25, y: 3.2, z: 0}
+  m_LocalPosition: {x: 263.95, y: 3.2, z: 0}
   m_LocalScale: {x: 0.2, y: 0.2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7616,12 +7616,12 @@ BoxCollider2D:
     border: {x: 1.25, y: 1.25, z: 1.25, w: 1.25}
     pivot: {x: 0.5, y: 0.5}
     oldSize: {x: 5, y: 5}
-    newSize: {x: 57.5, y: 2.5}
+    newSize: {x: 54.5, y: 2.5}
     adaptiveTilingThreshold: 0.5
     drawMode: 1
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 57.5, y: 2.5}
+  m_Size: {x: 54.5, y: 2.5}
   m_EdgeRadius: 0
 --- !u!212 &540027403
 SpriteRenderer:
@@ -7677,7 +7677,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 1
-  m_Size: {x: 57.5, y: 2.5}
+  m_Size: {x: 54.5, y: 2.5}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -15417,6 +15417,7 @@ MonoBehaviour:
   library: {fileID: 11400000, guid: db1917e3fac8a1e40ad84a2bb0144c25, type: 2}
   sceneBGM: bgm_game
   clickSound: click
+  hoverSound: hover
   clickOnAllButtons: 1
   musicMaxVolume: 0.4
   sfxMaxVolume: 1
@@ -26761,7 +26762,7 @@ Transform:
   m_GameObject: {fileID: 1984222322}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 80, y: 0.6, z: 0}
+  m_LocalPosition: {x: 79.3, y: 0.6, z: 0}
   m_LocalScale: {x: 0.2, y: 0.2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27644,7 +27645,7 @@ Transform:
   m_GameObject: {fileID: 2053873828}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.388888, y: 3.5, z: -10}
+  m_LocalPosition: {x: 5.96666, y: 2.699998, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
